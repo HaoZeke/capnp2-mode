@@ -16,7 +16,8 @@ Enabling it runs `c-mode`, then sets 4 buffer-local values:
 
 The `auto-mode-alist` entry is `("\\.capnp2\\'" . capnp2-mode)`.
 That regexp matches `foo.capnp2`.
-A name ending in `.capnp` produces an empty match.
+A name ending in `.capnp` does not match that regexp.
+`string-match` returns nil for `foo.capnp`.
 
 The mode body sets the 4 buffer-local values with `setq-local`.
 A search of `capnp2-mode.el` for `call-process` returns an empty result.
