@@ -36,7 +36,7 @@ The schema text stays data while Emacs evaluates the mode.
 `define-derived-mode` runs the `capnp2-mode` body before the mode hooks.
 `c-mode` calls `run-mode-hooks` for `c-mode-common-hook` and `c-mode-hook` while `delay-mode-hooks` is non-nil.
 Those hook functions run after the body.
-In Emacs 29.3, `run-mode-hooks` then runs 6 hooks, in this order:
+In Emacs 29.3, `run-mode-hooks` runs these 6 hooks, in this order, when `buffer-file-name` is nil:
 
 1. `change-major-mode-after-body-hook`
 2. `prog-mode-hook`
@@ -44,6 +44,14 @@ In Emacs 29.3, `run-mode-hooks` then runs 6 hooks, in this order:
 4. `c-mode-hook`
 5. `capnp2-mode-hook`
 6. `after-change-major-mode-hook`
+
+When `buffer-file-name` is non-nil, `hack-local-variables-hook` runs after `capnp2-mode-hook` and before `after-change-major-mode-hook`.
+Setting `enable-local-variables` to nil leaves that hook in the same place.
+When the file-local variable alist is non-nil, `before-hack-local-variables-hook` runs before `hack-local-variables-hook`.
+After `c-mode` loads, `before-hack-local-variables-hook` is `(c-before-hack-hook)`.
+`c-before-hack-hook` applies `c-file-style` when that entry is present.
+A visited `.capnp2` file with a `#` list that sets `tab-width` to 7 stays in `capnp2-mode` with `tab-width` 7.
+A visited `.capnp2` file with a `#` list that sets `c-file-style` to `"k&r"` stays in `capnp2-mode`, with `c-indentation-style` `k&r` and `c-basic-offset` 5.
 
 When `c-mode-hook` runs, the buffer already has these values:
 
