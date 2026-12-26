@@ -11,9 +11,9 @@ The project readme is [[file:../readme.org][readme.org]].
 
 - [[file:install.org][Install]] tells you how to load the package from this repository.
 - [[file:tutorial.org][Tutorial]] fontifies [[file:../examples/point.capnp2][examples/point.capnp2]] and reads the faces back.
-- [[file:usage.org][Usage]] covers file names, comments, and indentation.
-- [[file:codegen.org][Schemas for code generation]] covers the schema tokens a generator reads.
-- [[file:rpc.org][Interface definitions]] covers =interface= and =extends=.
+- [[file:usage.org][Usage]] describes file names, comments, and indentation.
+- [[file:codegen.org][Schemas for code generation]] lists the schema tokens a generator reads.
+- [[file:rpc.org][Interface definitions]] lists =interface= and =extends=.
 - [[file:reference.org][Reference]] names the symbols the file defines.
 - [[file:parity.org][Parity]] compares the faces with the Cap'n Proto compiler and with upstream =capnp-mode=.
 - [[file:../SECURITY.md][Security]] states what opening a schema runs.

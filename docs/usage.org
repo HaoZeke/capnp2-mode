@@ -32,7 +32,7 @@ The file-local line that selects it is:
 #+END_SRC
 
 The =#= keeps that line a Cap'n Proto comment.
-The three commands below check the extension, a =*.capnp= file with no cookie, and a =*.capnp= file with the cookie.
+The 3 commands below check the extension, a =*.capnp= file with no cookie, and a =*.capnp= file with the cookie.
 
 #+BEGIN_SRC sh
 out=$(emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \

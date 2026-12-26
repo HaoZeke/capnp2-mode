@@ -117,5 +117,5 @@ Do not install =capnp2-mode= from MELPA.
 MELPA builds =capnp-mode= from =capnproto/capnproto=, file =highlighting/emacs/capnp-mode.el=.
 The recipe names no branch.
 On 2026-12-26 the default branch of that repository is =v2=.
-[[file:parity.org][Parity]] compares the two modes.
+[[file:parity.org][Parity]] compares the 2 modes.
 The recipe file is [[https://github.com/melpa/melpa/blob/master/recipes/capnp-mode][recipes/capnp-mode]].

@@ -15,7 +15,7 @@ Back to the [[file:index.org][index]].
 :CUSTOM_ID: forms
 :END:
 
-[[file:../examples/point.capnp2][examples/point.capnp2]] declares two interfaces:
+[[file:../examples/point.capnp2][examples/point.capnp2]] declares 2 interfaces:
 
 #+BEGIN_SRC text
 interface Readable {

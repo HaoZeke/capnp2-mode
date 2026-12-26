@@ -42,7 +42,7 @@ The steps, and the command that loads this checkout, are in [[file:docs/install.
 :CUSTOM_ID: one-schema
 :END:
 
-=examples/point.capnp2= is a schema for one =Point= message, plus two interfaces and one =union=.
+=examples/point.capnp2= is a schema for one =Point= message, plus 2 interfaces and one =union=.
 Loading =capnp2-mode.el= adds ="\\.capnp2\\'"= to =auto-mode-alist=, so a visit of that file selects =capnp2-mode=.
 
 From the repository root, this command fontifies the file and prints the face of the first =struct=.
@@ -54,7 +54,7 @@ out=$(emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
 test "$out" = "font-lock-keyword-face"
 #+END_SRC
 
-The same file is read back, token by token, in [[file:docs/tutorial.org][the tutorial]].
+The [[file:docs/tutorial.org][tutorial]] reads faces from that file.
 This package does not encode =Point=.
 
 * Pages

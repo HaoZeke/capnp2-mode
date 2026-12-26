@@ -32,7 +32,7 @@ A generator reads these forms. The mode gives them these faces.
 | union | =union= | =font-lock-keyword-face= |
 
 The =@= before a decimal ordinal is unfontified.
-=@0= is two spans: =@= with no face, and =0= with =font-lock-constant-face=.
+=@0= is 2 spans: =@= with no face, and =0= with =font-lock-constant-face=.
 A file id =@0x...= is one span of =font-lock-constant-face=, because =capnp2-unique-id-regexp= matches the whole token.
 
 The mode does not read =/capnp/c++.capnp=.

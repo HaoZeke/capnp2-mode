@@ -7,7 +7,7 @@ The compiler comparison uses Cap'n Proto commit =a375659ea6f8edb55e077b85b3aa0e9
 
 * What the mode changes in a buffer
 
-~capnp2-mode~ derives from ~c-mode~. After the parent mode runs, the body does four things:
+~capnp2-mode~ derives from ~c-mode~. After the parent mode runs, the body does 4 things:
 
 - sets ~font-lock-defaults~ to ~((capnp2-font-lock-keywords))~
 - sets ~comment-start~ to ~"# "~
@@ -16,7 +16,7 @@ The compiler comparison uses Cap'n Proto commit =a375659ea6f8edb55e077b85b3aa0e9
 
 The parent keymap stays in place, so the buffer keeps C key bindings. ~c-mode~ selects ~c-basic-offset~. The child body does not assign ~c-basic-offset~.
 
-The syntax table is ~capnp2-mode-syntax-table~, built with ~make-syntax-table~ and then two changes: ~#~ is a comment starter and newline is a comment ender. ~"~ stays a string quote. ~`~ stays punctuation.
+The syntax table is ~capnp2-mode-syntax-table~, built with ~make-syntax-table~ and then 2 changes: ~#~ is a comment starter and newline is a comment ender. ~"~ stays a string quote. ~`~ stays punctuation.
 
 * Which files turn the mode on
 
@@ -26,15 +26,15 @@ The expression that runs is:
 (add-to-list 'auto-mode-alist '("\\.capnp2\\'" . capnp2-mode))
 #+END_SRC
 
-~foo.capnp2~ visits in ~capnp2-mode~. ~foo.capnp~ does not match that regexp, so this library leaves it in the major mode Emacs already selected.
+A visit of ~foo.capnp2~ selects ~capnp2-mode~. ~foo.capnp~ does not match that regexp, so this library leaves it in the major mode Emacs already selected.
 
 The comment at the top of ~capnp2-mode.el~ shows an ~autoload~ form whose regexp is ~"\\.capnp\\'"~. That form is a comment. Loading the library does not evaluate it.
 
-MELPA's recipe ~capnp-mode~ fetches ~highlighting/emacs/capnp-mode.el~ from ~capnproto/capnproto~. That file's live ~auto-mode-alist~ entry matches ~\\.capnp\\'~. There is no MELPA recipe named ~capnp2-mode~. Loading both libraries associates ~*.capnp~ with upstream ~capnp-mode~ and ~*.capnp2~ with ~capnp2-mode~.
+MELPA's recipe ~capnp-mode~ fetches ~highlighting/emacs/capnp-mode.el~ from ~capnproto/capnproto~. The ~auto-mode-alist~ entry in that file matches ~\\.capnp\\'~. There is no MELPA recipe named ~capnp2-mode~. Loading both libraries associates ~*.capnp~ with upstream ~capnp-mode~ and ~*.capnp2~ with ~capnp2-mode~.
 
 * Which rule sets the face
 
-~capnp2-font-lock-keywords~ is one list. Font-lock walks it from the top. A later rule leaves an existing face in place. The order in the file is:
+~capnp2-font-lock-keywords~ is one list. Font-lock applies the rules from the first to the last. A later rule leaves an existing face in place. The order in the file is:
 
 1. ~capnp2-keywords~ with ~font-lock-keyword-face~
 2. ~capnp2-builtins~ with ~font-lock-type-face~
@@ -51,13 +51,13 @@ Syntactic fontification runs before those rules. Comments and double-quoted stri
 
 * Keywords
 
-~capnp2-keywords~ holds these 16 words, in this order:
+~capnp2-keywords~ is these 16 words, in this order:
 
 ~struct~, ~enum~, ~interface~, ~union~, ~import~, ~using~, ~const~, ~annotation~, ~extends~, ~in~, ~of~, ~on~, ~as~, ~with~, ~from~, ~fixed~.
 
 Each of those words receives ~font-lock-keyword-face~, including when you use the word as a name. In the sample, the declaration ~const fixed :Int32 = 3;~ gives ~fixed~ the keyword face. The same face is used for ~in~, ~of~, ~as~, ~with~, ~from~, and ~on~.
 
-Upstream ~highlighting/emacs/capnp-mode.el~ on the ~v2~ branch stores the same 16 words in ~capnp--keywords~. In Emacs 29.3 the two lists are ~equal~.
+Upstream ~highlighting/emacs/capnp-mode.el~ on the ~v2~ branch stores the same 16 words in ~capnp--keywords~. In Emacs 29.3 the 2 lists are ~equal~.
 
 * Words the compiler treats as keywords
 
@@ -90,13 +90,13 @@ Both occurrences of ~stream~ in the sample receive ~font-lock-variable-name-face
 
 * Built-in types
 
-~capnp2-builtins~ holds these 20 names:
+~capnp2-builtins~ is these 20 names:
 
 ~union~, ~group~, ~Void~, ~Bool~, ~Int8~, ~Int16~, ~Int32~, ~Int64~, ~UInt8~, ~UInt16~, ~UInt32~, ~UInt64~, ~Float32~, ~Float64~, ~Text~, ~Data~, ~AnyPointer~, ~AnyStruct~, ~Capability~, ~List~.
 
 Except for ~union~, those names receive ~font-lock-type-face~. ~List(PhoneNumber)~ gives ~List~ the type face and ~PhoneNumber~ the variable-name face. The mode has no separate face for a type parameter.
 
-~capnpc-capnp.c++~ ~genType~ prints ~AnyList~ for an unconstrained AnyPointer whose kind is list, next to ~AnyPointer~, ~AnyStruct~, and ~Capability~. ~capnp2-builtins~ includes the other three and omits ~AnyList~. In the sample, ~AnyList~ receives ~font-lock-variable-name-face~.
+~capnpc-capnp.c++~ ~genType~ prints ~AnyList~ for an unconstrained AnyPointer whose kind is list, next to ~AnyPointer~, ~AnyStruct~, and ~Capability~. ~capnp2-builtins~ includes those 3 and omits ~AnyList~. In the sample, ~AnyList~ receives ~font-lock-variable-name-face~.
 
 Upstream ~capnp--types~ is the same 20-name list. Upstream has no rule that faces every identifier, so in that mode ~AnyList~, ~embed~, and ~Person~ stay unfontified. ~capnp2-mode~ faces them with ~font-lock-variable-name-face~ because of ~capnp2-type-regexp~.
 
@@ -104,9 +104,9 @@ Upstream ~capnp--types~ is the same 20-name list. Upstream has no rule that face
 
 ~capnp2-constants~ is ~true~, ~false~, and ~inf~. They receive ~font-lock-constant-face~. ~-inf~ leaves the minus sign unfontified and gives ~inf~ the constant face.
 
-~node-translator.c++~ ~compileValueInner~ accepts five bare names as literals: ~void~, ~true~, ~false~, ~nan~, and ~inf~. In the sample, ~nan~ and ~void~ receive ~font-lock-variable-name-face~. The type name ~Void~ still receives the type face, because the match is case sensitive.
+~node-translator.c++~ ~compileValueInner~ accepts 5 bare names as literals: ~void~, ~true~, ~false~, ~nan~, and ~inf~. In the sample, ~nan~ and ~void~ receive ~font-lock-variable-name-face~. The type name ~Void~ still receives the type face, because the match is case sensitive.
 
-Upstream ~capnp-mode~ does not list ~true~, ~false~, or ~inf~, and those three words stay unfontified there.
+Upstream ~capnp-mode~ does not list ~true~, ~false~, or ~inf~, and those 3 words stay unfontified there.
 
 * Numbers
 
@@ -159,7 +159,7 @@ On a match, group 1 (~$foo~) receives ~font-lock-preprocessor-face~ when that sp
 
 Those are the target names ~parser.c++~ accepts for an annotation declaration: the ~targets*~ fields on an annotation node, plus the ~*~ wildcard. The names match. The face on each name comes from an earlier rule in ~capnp2-font-lock-keywords~.
 
-~regexp-opt~ with the ~words~ argument wraps the list in ~\\<~ and ~\\>~. ~*~ is punctuation, so that alternative does not match ~annotation baz(*)~. Every alphabetic target already has a face from an earlier rule:
+~regexp-opt~ with the ~words~ argument surrounds the regexp with ~\\<\\(~ and ~\\)\\>~. ~*~ is punctuation, so that alternative does not match ~annotation baz(*)~. Every alphabetic target already has a face from an earlier rule:
 
 - ~struct~, ~enum~, ~interface~, ~union~, ~const~, and ~annotation~ keep the keyword face
 - ~group~ keeps the type face
@@ -177,7 +177,7 @@ The sample contains ~annotation note(struct, field)~ and ~annotation baz(*)~. No
 
 * Other Emacs highlighters
 
-Three Emacs files highlight this language.
+3 Emacs files highlight this language.
 
 - This file, ~capnp2-mode.el~, derives from ~c-mode~, associates ~*.capnp2~, and adds the number, float, constant, annotation, and identifier rules above.
 - ~capnproto/capnproto~ ~highlighting/emacs/capnp-mode.el~ on branch ~v2~ derives from ~prog-mode~, associates ~*.capnp~, and fontifies the shared keyword list, the shared builtin list, and ~@\\w+~. That is the file the MELPA recipe ~capnp-mode~ installs.
