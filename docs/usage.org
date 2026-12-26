@@ -99,11 +99,15 @@ The next top-level struct stays at column 0.
 =struct Shape= with only =area @0 :Float64;= gives the same columns.
 A leading =union= block gives the same columns.
 The anchor line for that block is =union {=.
-A parenthesis before the brace of that following struct moves the header by 2 spaces.
-The field of =struct After $doc("n")= is at column 2.
+A parenthesis outside a string, on the same line as the brace, moves the header by 2 spaces.
+The field of =struct After $doc("n") {= is at column 2.
 The closing brace of that struct stays at column 0.
 =c-guess-basic-syntax= reads that closing brace as =defun-close=.
 The struct after that header stays at column 0.
+A line that holds only the opening brace places the field at column 4 and the closing brace at column 2.
+When the parenthesis is outside a string, =c-guess-basic-syntax= reads that closing brace as =defun-close=.
+A parenthesis inside a string moves the header, the field, and the closing brace by 2 spaces.
+=c-guess-basic-syntax= reads that closing brace as =class-close=.
 A =union= inside =struct Point= leaves the next struct at column 0.
 =struct After= in that buffer has no parenthesis before its brace.
 =struct Later= then moves by 2 spaces.
@@ -116,7 +120,11 @@ A field written as =name :group {= places =point :group {= at column 0.
 When the next top-level struct has no parenthesis before its brace, the header moves by 2 spaces.
 The field moves by 2 spaces.
 The closing brace moves by 2 spaces.
-A parenthesis before that brace gives the same columns as =struct After $doc("n")=.
+A parenthesis outside a string, on the same line as that brace, gives the same columns as =struct After $doc("n") {=.
+A line that holds only the opening brace places the field at column 4 and the closing brace at column 2.
+When the parenthesis is outside a string, =c-guess-basic-syntax= reads that closing brace as =defun-close=.
+A parenthesis inside a string moves the header, the field, and the closing brace by 2 spaces.
+=c-guess-basic-syntax= reads that closing brace as =class-close=.
 
 #+BEGIN_SRC sh
 emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
@@ -132,7 +140,7 @@ emacs -Q --batch -L . -l capnp2-mode.el \
 The group command exits 0 when the indented text matches that string.
 You run these commands on GNU Emacs 29.3.
 The next command checks the =struct Shape= buffers, the leading =union=, and the =struct Point= buffers.
-The same command checks the semicolon and the =$doc= headers.
+The same command checks the semicolon, the =$doc= headers, a line that holds only the opening brace, and a parenthesis inside a string.
 
 #+BEGIN_SRC sh
 d=$(mktemp -d)
@@ -335,6 +343,131 @@ point :group {
 }
 EOF
 
+cat > "$d/shape-doc-nl.capnp2" << 'EOF'
+struct Shape {
+  area @0 :Float64;
+}
+
+struct After $doc("n")
+{
+  z @0 :Float64;
+}
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+cat > "$d/shape-doc-nl.expected" << 'EOF'
+struct Shape {
+  area @0 :Float64;
+}
+
+  struct After $doc("n")
+  {
+    z @0 :Float64;
+  }
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+
+cat > "$d/shape-string.capnp2" << 'EOF'
+struct Shape {
+  area @0 :Float64;
+}
+
+struct After "(n)" {
+  z @0 :Float64;
+}
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+cat > "$d/shape-string.expected" << 'EOF'
+struct Shape {
+  area @0 :Float64;
+}
+
+  struct After "(n)" {
+    z @0 :Float64;
+  }
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+
+cat > "$d/union-doc-nl.capnp2" << 'EOF'
+union {
+  circle @1 :Float64;
+}
+
+struct After $doc("n")
+{
+  z @0 :Float64;
+}
+EOF
+cat > "$d/union-doc-nl.expected" << 'EOF'
+union {
+  circle @1 :Float64;
+}
+
+  struct After $doc("n")
+  {
+    z @0 :Float64;
+  }
+EOF
+
+cat > "$d/group-doc-nl.capnp2" << 'EOF'
+struct Boxed {
+  point :group {
+    x @3 :Float64;
+    y @4 :Float64;
+  }
+}
+struct Point $doc("a 2D point")
+{
+  x @0 :Float64;
+}
+EOF
+cat > "$d/group-doc-nl.expected" << 'EOF'
+struct Boxed {
+point :group {
+  x @3 :Float64;
+  y @4 :Float64;
+}
+}
+  struct Point $doc("a 2D point")
+  {
+    x @0 :Float64;
+  }
+EOF
+
+cat > "$d/group-string.capnp2" << 'EOF'
+struct Boxed {
+  point :group {
+    x @3 :Float64;
+    y @4 :Float64;
+  }
+}
+struct After "(n)" {
+  z @0 :Float64;
+}
+EOF
+cat > "$d/group-string.expected" << 'EOF'
+struct Boxed {
+point :group {
+  x @3 :Float64;
+  y @4 :Float64;
+}
+}
+  struct After "(n)" {
+    z @0 :Float64;
+  }
+EOF
+
 cp examples/point.capnp2 "$d/file-plus.capnp2"
 printf '\nstruct After {\n  z @0 :Float64;\n}\n\nstruct Later {\n  w @0 :Float64;\n}\n' >> "$d/file-plus.capnp2"
 {
@@ -348,7 +481,12 @@ run_one bare-union
 run_one point-union
 run_one shape-semi
 run_one shape-doc
+run_one shape-doc-nl
+run_one shape-string
+run_one union-doc-nl
 run_one group-doc
+run_one group-doc-nl
+run_one group-string
 run_one file-plus
 
 emacs -Q --batch -L . -l capnp2-mode.el \
