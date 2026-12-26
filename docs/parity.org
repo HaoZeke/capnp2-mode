@@ -159,7 +159,7 @@ On a match, group 1 (~$foo~) receives ~font-lock-preprocessor-face~ when that sp
 
 Those are the target names ~parser.c++~ accepts for an annotation declaration: the ~targets*~ fields on an annotation node, plus the ~*~ wildcard. The names match. The face on each name comes from an earlier rule in ~capnp2-font-lock-keywords~.
 
-~regexp-opt~ with the ~words~ argument surrounds the regexp with ~\\<\\(~ and ~\\)\\>~. ~*~ is a symbol constituent, so that alternative does not match ~annotation baz(*)~. Every alphabetic target already has a face from an earlier rule:
+~regexp-opt~ with the ~words~ argument surrounds the regexp with ~\<\(~ and ~\)\>~. ~*~ is a symbol constituent, so that alternative does not match ~annotation baz(*)~. Every alphabetic target already has a face from an earlier rule:
 
 - ~struct~, ~enum~, ~interface~, ~union~, ~const~, and ~annotation~ keep the keyword face
 - ~group~ keeps the type face
