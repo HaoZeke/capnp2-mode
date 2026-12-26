@@ -10,6 +10,9 @@
 ;; file, and it writes the other org pages under site/.
 ;; Non-org file links are copied into site/ at the same relative path.
 ;; The site copy of SECURITY.md points at docs/parity.html.
+;; A verbatim span whose text contains =, or a code span whose text
+;; contains ~, is rejected. Org 9.6.15 extends that span through the
+;; next marker when the body would end on a space.
 
 ;;; Code:
 
@@ -32,6 +35,19 @@
       (expand-file-name
        ".." (file-name-directory (or load-file-name buffer-file-name))))
 
+(defun capnp2-docs-assert-markup (org-file)
+  "Signal an error if a markup span in ORG-FILE contains its own marker."
+  (with-temp-buffer
+    (insert-file-contents org-file)
+    (org-mode)
+    (org-element-map (org-element-parse-buffer) '(verbatim code)
+      (lambda (element)
+        (let* ((value (org-element-property :value element))
+               (mark (if (eq (org-element-type element) 'verbatim) ?= ?~)))
+          (when (string-match-p (regexp-quote (char-to-string mark)) value)
+            (error "Markup span in %s contains %c: %s"
+                   org-file mark value)))))))
+
 (defun capnp2-docs-file-link-targets (org-file)
   "Return absolute regular files named by file: links in ORG-FILE."
   (let (targets)
@@ -45,6 +61,12 @@
           (when (file-regular-p src)
             (push src targets)))))
     (nreverse targets)))
+
+(let* ((root default-directory)
+       (docs (directory-files (expand-file-name "docs" root) t "\\.org\\'"))
+       (orgs (cons (expand-file-name "readme.org" root) docs)))
+  (dolist (org orgs)
+    (capnp2-docs-assert-markup org)))
 
 (let ((parity (expand-file-name "docs/parity.org" default-directory)))
   (unless (file-exists-p parity)

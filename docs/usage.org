@@ -74,7 +74,7 @@ The distributed library omits it.
 
 =comment-start= is ="# "= and =comment-end= is =""=.
 The syntax table marks =#= as a comment starter and newline as the comment end.
-On a line =# note=, the face of =# = is =font-lock-comment-delimiter-face= and the face of =note= is =font-lock-comment-face=.
+On a line =# note=, =#= and the following space take =font-lock-comment-delimiter-face=, and =note= takes =font-lock-comment-face=.
 The tutorial prints the comment face for =mode:= in the sample file.
 
 * Indentation

@@ -53,6 +53,6 @@ test "$out" = "font-lock-keyword-face font-lock-keyword-face font-lock-type-face
 at nil digit font-lock-constant-face"
 #+END_SRC
 
-=@0 = in the search includes the trailing space so the match is the field ordinal =x @0=, not the file id.
+The search string is =@0= followed by a space, so the match is the field ordinal =x @0= and not the file id.
 The first character is =@=.
 The next character is =0=.
