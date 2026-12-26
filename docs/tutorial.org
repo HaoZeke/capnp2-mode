@@ -9,7 +9,7 @@
 You fontify one schema and read the faces back.
 The schema defines a =Point= message.
 This package does not build the message and does not decode one.
-The command below is the whole round trip: Emacs visits the file, font-lock paints it, and the batch process prints one face per token.
+The command below visits the file, fontifies it, and prints the 15 lines that the shell test checks.
 Each face is read in the same =--eval= form as the search that finds it.
 Emacs resets the match data while it reads the next command-line argument.
 Back to the [[file:index.org][index]].

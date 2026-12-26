@@ -16,7 +16,8 @@ Back to the [[file:index.org][index]].
 :CUSTOM_ID: file-names
 :END:
 
-The last form in =capnp2-mode.el= is:
+The last form in =capnp2-mode.el= is =(provide 'capnp2-mode)=.
+The =add-to-list= above that form registers the extension:
 
 #+BEGIN_SRC emacs-lisp
 (add-to-list 'auto-mode-alist '("\\.capnp2\\'" . capnp2-mode))
@@ -84,9 +85,19 @@ The tutorial prints the comment face for =mode:= in the sample file.
 =indent-line-function= is =c-indent-line=.
 On GNU Emacs 29.3 the buffer-local style is =gnu= and =c-basic-offset= is 2.
 =indent-region= does not change [[file:../examples/point.capnp2][examples/point.capnp2]].
-The =union= block is last in that file.
-A =union= block earlier in the buffer indents the next top-level header by 2 spaces and then stops moving the following lines.
-A field written as =name :group {= is indented like C syntax, which drops =point= to column 0 and indents the next top-level struct.
+=struct Shape= is the last declaration in that file.
+The brace of =struct Shape= follows the name.
+The closing brace ends the declaration.
+A following top-level struct is indented by 2 spaces, including the lines inside it.
+The top-level struct after that one stays at column 0.
+The same shift happens when =struct Shape= contains only =area=.
+A semicolon after the closing brace leaves the next struct at column 0.
+=struct Point $doc("a 2D point")= has a parenthesis before its brace, so the next declaration stays at column 0.
+Put the =union= inside =struct Point=.
+=struct Shape= stays last.
+=indent-region= keeps the buffer text.
+A field written as =name :group {= follows C syntax.
+That form puts =point= at column 0 and indents the next top-level struct.
 
 #+BEGIN_SRC sh
 emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
@@ -99,8 +110,50 @@ emacs -Q --batch -L . -l capnp2-mode.el \
   --eval '(with-temp-buffer (insert "struct Boxed {\n  point :group {\n    x @3 :Float64;\n    y @4 :Float64;\n  }\n}\nstruct After {\n  z @0 :Float64;\n}\n") (capnp2-mode) (indent-region (point-min) (point-max)) (unless (equal (buffer-string) "struct Boxed {\npoint :group {\n  x @3 :Float64;\n  y @4 :Float64;\n}\n}\n  struct After {\n    z @0 :Float64;\n  }\n") (kill-emacs 1)))'
 #+END_SRC
 
-The second command exits 0 when the indented text matches that string.
-Measured on GNU Emacs 29.3.
+The group command exits 0 when the indented text matches that string.
+The next command checks the struct cases above.
+Checked on GNU Emacs 29.3.
+
+#+BEGIN_SRC sh
+lisp=$(cat <<'EOF'
+(progn
+  (defun capnp2-doc-indent (text)
+    (with-temp-buffer
+      (insert text)
+      (capnp2-mode)
+      (indent-region (point-min) (point-max))
+      (buffer-string)))
+  (unless (equal (capnp2-doc-indent "struct Shape {\n  area @0 :Float64;\n}\n\nstruct After {\n  z @0 :Float64;\n}\n\nstruct Later {\n  w @0 :Float64;\n}\n")
+                 "struct Shape {\n  area @0 :Float64;\n}\n\n  struct After {\n    z @0 :Float64;\n  }\n\nstruct Later {\n  w @0 :Float64;\n}\n")
+    (kill-emacs 1))
+  (unless (equal (capnp2-doc-indent "struct Point $doc(\"a 2D point\") {\n  x @0 :Float64;\n}\n\nstruct Shape {\n  area @0 :Float64;\n}\n")
+                 "struct Point $doc(\"a 2D point\") {\n  x @0 :Float64;\n}\n\nstruct Shape {\n  area @0 :Float64;\n}\n")
+    (kill-emacs 1))
+  (unless (equal (capnp2-doc-indent "struct Shape {\n  area @0 :Float64;\n};\n\nstruct After {\n  z @0 :Float64;\n}\n")
+                 "struct Shape {\n  area @0 :Float64;\n};\n\nstruct After {\n  z @0 :Float64;\n}\n")
+    (kill-emacs 1))
+  (let ((text "struct Point $doc(\"a 2D point\") {\n  x @0 :Float64;\n  union {\n    circle @1 :Float64;\n    square @2 :Float64;\n  }\n}\n\nstruct Shape {\n  area @0 :Float64;\n}\n"))
+    (unless (equal (capnp2-doc-indent text) text)
+      (kill-emacs 1)))
+  (with-temp-buffer
+    (insert-file-contents "examples/point.capnp2")
+    (goto-char (point-max))
+    (insert "\nstruct After {\n  z @0 :Float64;\n}\n\nstruct Later {\n  w @0 :Float64;\n}\n")
+    (capnp2-mode)
+    (indent-region (point-min) (point-max))
+    (goto-char (point-max))
+    (search-backward "struct Later")
+    (beginning-of-line)
+    (unless (looking-at "struct Later {") (kill-emacs 1))
+    (search-backward "struct After")
+    (beginning-of-line)
+    (unless (looking-at "  struct After {") (kill-emacs 1))
+    (forward-line 1)
+    (unless (looking-at "    z @0 :Float64;") (kill-emacs 1))))
+EOF
+)
+emacs -Q --batch -L . -l capnp2-mode.el --eval "$lisp"
+#+END_SRC
 
 * Font lock replaces the C rules
 :PROPERTIES:

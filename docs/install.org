@@ -71,7 +71,8 @@ test "$out" = "t"
 
 Emacs 29 also includes =package-vc-install=.
 The package specification uses =:url=.
-In the Emacs manual this is section 50.5, Fetching Package Sources.
+The Info node is Fetching Package Sources.
+In the Emacs 29.3 Info manual that node is section 49.5.
 The specification below is the manual's form, with this repository's name and URL.
 
 #+BEGIN_SRC emacs-lisp
@@ -80,8 +81,29 @@ The specification below is the manual's form, with this repository's name and UR
 #+END_SRC
 
 That command clones the GitHub repository into your Emacs package directory.
-The tutorial commands do not run it.
-They load the working tree with =-L .= so they stay inside this checkout.
+=capnp2-mode.el= has no autoload cookie.
+The generated autoloads register the prefix =capnp2-=.
+The command stays undefined until the init file loads the library.
+=package-initialize= adds the package directory to =load-path=.
+=(commandp 'capnp2-mode)= returns nil, and a =*.capnp2= file stays in =fundamental-mode=.
+The init file loads the library, including on a later Emacs start:
+
+#+BEGIN_SRC emacs-lisp
+(require 'capnp2-mode)
+#+END_SRC
+
+#+BEGIN_SRC sh
+before=$(emacs -Q --batch -L . \
+  --eval '(princ (format "%s\n" (commandp (quote capnp2-mode))))')
+after=$(emacs -Q --batch -L . \
+  --eval '(require (quote capnp2-mode))' \
+  --eval '(princ (format "%s\n" (commandp (quote capnp2-mode))))')
+test "$before" = "nil"
+test "$after" = "t"
+#+END_SRC
+
+The tutorial shell blocks load this checkout with =-L .=.
+=package-vc-install= stays in the init file.
 
 * MELPA ships capnp-mode
 :PROPERTIES:
