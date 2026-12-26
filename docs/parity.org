@@ -149,7 +149,7 @@ The compiler lexer also accepts ~0x"..."~ as a binary literal. The mode's syntax
 
 The match requires a ~$~, then one word, then ~(~, then at least one character that is not ~)~. ~$foo("bar")~ and ~$foo(bar)~ match. ~$foo~ and ~$bar()~ do not match. ~$Cxx.namespace("capnp")~ does not match, because ~(~ does not follow the first word.
 
-On a match, group 1 (~$foo~) receives ~font-lock-preprocessor-face~ when that span has no face yet. Group 2 receives ~font-lock-string-face~ only on characters that do not already have a face. In ~$foo("bar")~, the quotes already have the string face from the syntax table. In ~$foo(bar)~, ~bar~ already has ~font-lock-variable-name-face~ from the type regexp, and it keeps that face.
+On a match, group 1 (~$foo~) receives ~font-lock-preprocessor-face~ when that span has no face yet. Group 2 receives ~font-lock-string-face~ when no character in that group has a face. If any character in that group already has a face, that group is left unchanged. In ~$foo("bar")~, the quotes already have the string face from the syntax table. In ~$foo(bar)~, ~bar~ already has ~font-lock-variable-name-face~ from the type regexp, and it keeps that face. In ~$foo(bar + baz)~, ~bar~ and ~baz~ keep that face, and ~+~ has no face.
 
 * Annotation targets
 
