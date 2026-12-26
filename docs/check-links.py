@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
-"""Check org file links, plain URLs, and the HTML export. Pass --http to fetch remote links."""
+"""Check org links, plain URLs, and the HTML export.
 
+Pass --http to fetch remote links. Org 9.6.15 ends a plain link on a
+non-punctuation character or on /. A plain URL that ends in ++ loses that
+suffix in the HTML href. This script rejects that URL, an HTML anchor
+followed by +, a site href with no file, and a relative link in site
+markdown with no file.
+"""
+
+import html
 import os
 import re
 import string
@@ -15,8 +23,11 @@ BLOCK = re.compile(
 )
 BRACKET = re.compile(r"\[\[[^\]]+\](?:\[[^\]]*\])?\]")
 PLAIN_URL = re.compile(r"https?://[^\s\[\]<>]+")
-HREF = re.compile(r"""href\s*=\s*(['"])(.*?)\1""", re.S)
+HREF = re.compile(r"""href\s*=\s*(['"])(.*?)\1""", re.I | re.S)
+ID_ATTR = re.compile(r"""\bid\s*=\s*(['"])(.*?)\1""", re.I)
 MD_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+MD_AUTO = re.compile(r"<(https?://[^>\s]+)>")
+DROPPED_PLUS = re.compile(r"</a>\++")
 TRAILING_PUNCT = set(string.punctuation) - {"/"}
 
 
@@ -49,7 +60,7 @@ def plain_url_errors(path, text):
             continue
         line = stripped.count("\n", 0, match.start()) + 1
         errors.append(
-            f"{path}:{line} plain url ends with {url[-1]!r}, so HTML export drops it: {url}"
+            f"{path}:{line} plain url ends with {url[-1]!r}, so the HTML href drops it: {url}"
         )
     return errors
 
@@ -68,17 +79,26 @@ def html_pages(root):
     return found
 
 
+def page_ids(path, cache):
+    if path not in cache:
+        text = open(path, encoding="utf-8").read()
+        cache[path] = set(html.unescape(match.group(2)) for match in ID_ATTR.finditer(text))
+    return cache[path]
+
+
 def check_export(root, urls):
     pages = html_pages(root)
     if pages is None:
         return ["missing site/ or docs/parity.html; run make docs"], 0
     errors = []
+    ids = {}
     for path in pages:
         text = open(path, encoding="utf-8").read()
-        if "</a>++" in text:
-            errors.append(f"{path}: html link drops a trailing ++")
+        for match in DROPPED_PLUS.finditer(text):
+            line = text.count("\n", 0, match.start()) + 1
+            errors.append(f"{path}:{line} html anchor is followed by {match.group(0)[4:]!r}")
         for match in HREF.finditer(text):
-            href = match.group(2)
+            href = html.unescape(match.group(2))
             if href.startswith(("http://", "https://")):
                 urls.append((path, href))
                 continue
@@ -87,16 +107,13 @@ def check_export(root, urls):
             path_part, _, frag = href.partition("#")
             if path_part == "":
                 dest = path
-                dest_text = text
             else:
                 dest = os.path.normpath(os.path.join(os.path.dirname(path), path_part))
                 if not os.path.isfile(dest):
                     errors.append(f"{path}: missing href {href}")
                     continue
-                dest_text = open(dest, encoding="utf-8").read() if dest.endswith(".html") else ""
-            if frag and dest.endswith(".html"):
-                if f'id="{frag}"' not in dest_text and f"id='{frag}'" not in dest_text:
-                    errors.append(f"{path}: missing fragment {href}")
+            if frag and dest.endswith(".html") and frag not in page_ids(dest, ids):
+                errors.append(f"{path}: missing fragment {href}")
     site = os.path.join(root, "site")
     for dirpath, _dirnames, filenames in os.walk(site):
         for name in filenames:
@@ -105,14 +122,41 @@ def check_export(root, urls):
             md_path = os.path.join(dirpath, name)
             md_text = open(md_path, encoding="utf-8").read()
             for url in MD_LINK.findall(md_text):
-                if url.startswith(("http://", "https://", "#", "mailto:")):
+                if url.startswith(("http://", "https://", "mailto:")):
+                    urls.append((md_path, url))
+                    continue
+                if url.startswith("#"):
                     continue
                 target = os.path.normpath(
                     os.path.join(os.path.dirname(md_path), url.split("#", 1)[0])
                 )
                 if not os.path.exists(target):
                     errors.append(f"{md_path}: missing markdown link {url}")
+            for url in MD_AUTO.findall(md_text):
+                urls.append((md_path, url))
     return errors, len(pages)
+
+
+def fetch_status(url):
+    last = "000"
+    for attempt in range(4):
+        result = subprocess.run(
+            [
+                "curl", "-sS", "-L", "--max-redirs", "5", "--max-time", "40",
+                "-A", "capnp2-mode-link-check",
+                "-o", "/dev/null", "-w", "%{http_code}", url,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        last = (result.stdout or "").strip() or "000"
+        if result.returncode == 0 and last.isdigit() and 200 <= int(last) < 400:
+            return None
+        if last.isdigit() and int(last) < 500 and int(last) not in (408, 429):
+            return last
+        if attempt == 3:
+            break
+    return last
 
 
 def main():
@@ -154,32 +198,23 @@ def main():
     org_remote = len(urls)
     html_errors, html_count = check_export(root, urls)
     errors.extend(html_errors)
+    fetched = 0
     if check_http:
         seen = set()
         for path, url in urls:
             if url in seen:
                 continue
             seen.add(url)
-            ok = False
-            last = 1
-            for _ in range(4):
-                result = subprocess.run(
-                    [
-                        "curl", "-fsL", "--max-redirs", "5", "--max-time", "40",
-                        "-o", "/dev/null", url,
-                    ],
-                )
-                last = result.returncode
-                if result.returncode == 0:
-                    ok = True
-                    break
-            if not ok:
-                errors.append(f"{path}: http {last} {url}")
+            fetched += 1
+            status = fetch_status(url)
+            if status is not None:
+                errors.append(f"{path}: http {status} {url}")
     if errors:
         print("\n".join(errors))
         return 1
+    http_note = f", {fetched} urls fetched" if check_http else ""
     print(
-        f"links ok: {len(files)} org files, {org_remote} remote links, {html_count} html files"
+        f"links ok: {len(files)} org files, {org_remote} remote links, {html_count} html files{http_note}"
     )
     return 0
 
