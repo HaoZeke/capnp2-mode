@@ -1,0 +1,112 @@
+#+TITLE: Usage
+#+OPTIONS: toc:t num:nil author:nil date:nil
+
+* Usage
+:PROPERTIES:
+:CUSTOM_ID: usage
+:END:
+
+You turn =capnp2-mode= on by visiting a file or by calling the command.
+The parent mode is =c-mode=.
+After the parent runs, the body of =capnp2-mode= sets =font-lock-defaults=, =comment-start=, =comment-end=, and =indent-line-function=.
+Back to the [[file:index.org][index]].
+
+* File names
+:PROPERTIES:
+:CUSTOM_ID: file-names
+:END:
+
+The last form in =capnp2-mode.el= is:
+
+#+BEGIN_SRC emacs-lisp
+(add-to-list 'auto-mode-alist '("\\.capnp2\\'" . capnp2-mode))
+#+END_SRC
+
+A file named =*.capnp2= selects the mode after the library loads.
+A file named =*.capnp= does not, unless the buffer sets the mode itself.
+The file-local line that selects it is:
+
+#+BEGIN_SRC text
+# -*- mode: capnp2 -*-
+#+END_SRC
+
+The =#= keeps that line a Cap'n Proto comment.
+The three commands below check the extension, a =*.capnp= file with no cookie, and a =*.capnp= file with the cookie.
+
+#+BEGIN_SRC sh
+out=$(emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
+  --eval '(princ (format "%s\n" major-mode))')
+test "$out" = "capnp2-mode"
+#+END_SRC
+
+#+BEGIN_SRC sh
+tmp=$(mktemp --suffix=.capnp)
+printf 'struct Point { x @0 :Float64; }\n' > "$tmp"
+out=$(emacs -Q --batch -L . -l capnp2-mode.el "$tmp" \
+  --eval '(princ (format "%s\n" major-mode))')
+rm -f "$tmp"
+test "$out" = "fundamental-mode"
+#+END_SRC
+
+#+BEGIN_SRC sh
+tmp=$(mktemp --suffix=.capnp)
+printf '# -*- mode: capnp2 -*-\nstruct Point { x @0 :Float64; }\n' > "$tmp"
+out=$(emacs -Q --batch -L . -l capnp2-mode.el "$tmp" \
+  --eval '(princ (format "%s\n" major-mode))')
+rm -f "$tmp"
+test "$out" = "capnp2-mode"
+#+END_SRC
+
+To select the mode for every =*.capnp= file, add a second alist entry in your init file:
+
+#+BEGIN_SRC emacs-lisp
+(add-to-list 'auto-mode-alist '("\\.capnp\\'" . capnp2-mode))
+#+END_SRC
+
+That entry is yours.
+The library does not add it.
+
+* Comments
+:PROPERTIES:
+:CUSTOM_ID: comments
+:END:
+
+=comment-start= is ="# "= and =comment-end= is =""=.
+The syntax table marks =#= as a comment starter and newline as the comment end.
+On a line =# note=, the face of =# = is =font-lock-comment-delimiter-face= and the face of =note= is =font-lock-comment-face=.
+The tutorial prints the comment face for =mode:= in the sample file.
+
+* Indentation
+:PROPERTIES:
+:CUSTOM_ID: indentation
+:END:
+
+=indent-line-function= is =c-indent-line=.
+On GNU Emacs 29.3 the buffer-local style is =gnu= and =c-basic-offset= is 2.
+=indent-region= does not change [[file:../examples/point.capnp2][examples/point.capnp2]].
+The =union= block is last in that file.
+A =union= block earlier in the buffer indents the next top-level header by 2 spaces and then stops moving the following lines.
+A field written as =name :group {= is indented like C syntax, which drops =point= to column 0 and indents the next top-level struct.
+
+#+BEGIN_SRC sh
+emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
+  --eval '(indent-region (point-min) (point-max))' \
+  --eval '(when (buffer-modified-p) (kill-emacs 1))'
+#+END_SRC
+
+#+BEGIN_SRC sh
+emacs -Q --batch -L . -l capnp2-mode.el \
+  --eval '(with-temp-buffer (insert "struct Boxed {\n  point :group {\n    x @3 :Float64;\n    y @4 :Float64;\n  }\n}\nstruct After {\n  z @0 :Float64;\n}\n") (capnp2-mode) (indent-region (point-min) (point-max)) (unless (equal (buffer-string) "struct Boxed {\npoint :group {\n  x @3 :Float64;\n  y @4 :Float64;\n}\n}\n  struct After {\n    z @0 :Float64;\n  }\n") (kill-emacs 1)))'
+#+END_SRC
+
+The second command exits 0 when the indented text matches that string.
+Measured on GNU Emacs 29.3.
+
+* Font lock replaces the C rules
+:PROPERTIES:
+:CUSTOM_ID: font-lock
+:END:
+
+=capnp2-mode= sets =font-lock-defaults= to =capnp2-font-lock-keywords=.
+C keyword highlighting does not remain in the buffer.
+The 10 rules, in order, are in the [[file:reference.org::#font-lock][reference]].

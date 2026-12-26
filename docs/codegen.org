@@ -1,0 +1,58 @@
+#+TITLE: Schemas for code generation
+#+OPTIONS: toc:t num:nil author:nil date:nil
+
+* No generator in this repository
+:PROPERTIES:
+:CUSTOM_ID: codegen
+:END:
+
+=capnp2-mode= does not run =capnp compile= and does not emit code.
+You use it to edit the schema a generator reads.
+This page names the tokens in [[file:../examples/point.capnp2][examples/point.capnp2]] and the face each one receives.
+Back to the [[file:index.org][index]].
+
+* What you edit
+:PROPERTIES:
+:CUSTOM_ID: forms
+:END:
+
+A generator reads these forms. The mode paints them as follows.
+
+| Form | Example in the file | Face of the first match |
+|------+--------------------+-------------------------|
+| file id | =@0xa1b2c3d4e5f60718= | =font-lock-constant-face= |
+| import | =import= | =font-lock-keyword-face= |
+| import path | ="/capnp/c++.capnp"= | =font-lock-string-face= |
+| annotation declaration | =annotation= | =font-lock-keyword-face= |
+| constant | =const= | =font-lock-keyword-face= |
+| boolean literal | =true= | =font-lock-constant-face= |
+| struct | =struct= | =font-lock-keyword-face= |
+| field ordinal | the =0= in =x @0= | =font-lock-constant-face= |
+| built-in type | =Float64= | =font-lock-type-face= |
+| union | =union= | =font-lock-keyword-face= |
+
+The =@= before a decimal ordinal is unfontified.
+=@0= is two spans: =@= with no face, and =0= with =font-lock-constant-face=.
+A file id =@0x...= is one span of =font-lock-constant-face=, because =capnp2-unique-id-regexp= matches the whole token.
+
+The mode does not read =/capnp/c++.capnp=.
+The string keeps =font-lock-string-face= whether or not that file exists.
+
+* Check the generator tokens
+:PROPERTIES:
+:CUSTOM_ID: check
+:END:
+
+#+BEGIN_SRC sh
+out=$(emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
+  --eval '(font-lock-ensure)' \
+  --eval '(defun capnp2-doc-face (needle) (goto-char (point-min)) (unless (search-forward needle nil t) (kill-emacs 2)) (get-text-property (match-beginning 0) (quote face)))' \
+  --eval '(princ (format "%s %s %s %s\n" (capnp2-doc-face "import") (capnp2-doc-face "struct") (capnp2-doc-face "Float64") (capnp2-doc-face "union")))' \
+  --eval '(progn (goto-char (point-min)) (search-forward "@0 ") (goto-char (match-beginning 0)) (princ (format "at %s digit %s\n" (get-text-property (point) (quote face)) (get-text-property (1+ (point)) (quote face)))))')
+test "$out" = "font-lock-keyword-face font-lock-keyword-face font-lock-type-face font-lock-keyword-face
+at nil digit font-lock-constant-face"
+#+END_SRC
+
+=@0 = in the search includes the trailing space so the match is the field ordinal =x @0=, not the file id.
+The first character is =@=.
+The next character is =0=.

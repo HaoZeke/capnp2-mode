@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Emacs
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends emacs-nox
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends emacs-nox python3
 
-      - name: Byte-compile, ERT, and docs
+      - name: Byte-compile, ERT, docs, and examples
         run: make check

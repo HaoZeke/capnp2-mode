@@ -75,7 +75,7 @@ In ~parser.c++~ at the commit above, ~keyword~ or ~locatedKeyword~ matches these
 
 ~group~ is in ~capnp2-builtins~, and that rule runs after the keyword rule. ~union~ is in both ~capnp2-keywords~ and ~capnp2-builtins~, so ~union~ keeps the keyword face.
 
-~doc/_plugins/capnp_lexer.py~ in the same Cap'n Proto commit lists ~bulk~ and ~realtime~ next to ~fixed~. ~capnp2-keywords~ omits ~bulk~ and ~realtime~, so the type regexp gives them the variable-name face. The sample declarations ~const bulk~ and ~const realtime~ show that face.
+~doc/_plugins/capnp_lexer.py~ on the Cap'n Proto ~v2~ branch lists ~bulk~ and ~realtime~ next to ~fixed~. Commit ~a375659ea6f8edb55e077b85b3aa0e94dfa573b8~ does not contain that file. ~capnp2-keywords~ omits ~bulk~ and ~realtime~, so the type regexp gives them the variable-name face. The sample declarations ~const bulk~ and ~const realtime~ show that face.
 
 A streaming method uses the bare word ~stream~ as the parameter list or the result list:
 
@@ -192,7 +192,7 @@ Three Emacs files highlight this language.
 - Compiler parser keywords: https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/c++/src/capnp/compiler/parser.c++
 - Literal names: https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/c++/src/capnp/compiler/node-translator.c++
 - Printed builtin type names, including ~AnyList~: https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/c++/src/capnp/compiler/capnpc-capnp.c++
-- Docs lexer that lists ~bulk~ and ~realtime~: https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/doc/_plugins/capnp_lexer.py
+- Docs lexer that lists ~bulk~ and ~realtime~: https://github.com/capnproto/capnproto/blob/v2/doc/_plugins/capnp_lexer.py
 - Upstream Emacs mode on the ~v2~ branch: https://github.com/capnproto/capnproto/blob/v2/highlighting/emacs/capnp-mode.el
 - MELPA recipe for that upstream file: https://github.com/melpa/melpa/blob/master/recipes/capnp-mode
 - Vim syntax used as one of the inputs named in the ~capnp2-mode.el~ commentary: https://github.com/cstrahan/vim-capnp/blob/master/syntax/capnp.vim

@@ -1,109 +1,99 @@
-* Cap'n'Proto Mode
+#+TITLE: capnp2-mode
+#+OPTIONS: toc:t num:nil author:nil date:nil
+
+* capnp2-mode
 :PROPERTIES:
-:CUSTOM_ID: gnu-emacs-syntax-highlighting
+:CUSTOM_ID: capnp2-mode
 :END:
 
-A major mode based off ~c-mode~ for basic syntax highlighting of Cap'n Proto
-interface definition files.
+=capnp2-mode= is a GNU Emacs major mode for Cap'n Proto schema files.
+Version 0.0.2 requires Emacs 24.3.
+The mode command is =capnp2-mode=, and the source file is =capnp2-mode.el=.
+=capnp2-mode= is derived from =c-mode=.
 
-Updated and kept here for MELPA usage.
+The mode highlights 16 keywords, 20 built-in type names, the literals =true=, =false=, and =inf=, numbers, file ids that match =@0x...=, =#= comments, and =$Name(...)= annotations.
+It indents with =c-indent-line=.
+It does not compile a schema, encode a message, or speak RPC.
 
-** Table of Contents :TOC:
-- [[#capnproto-mode][Cap'n'Proto Mode]]
-  - [[#installation][Installation]]
-  - [[#status][Status]]
-  - [[#implementation-details][Implementation Details]]
-  - [[#license][License]]
+This package is not on MELPA.
+MELPA ships a different package, =capnp-mode=, from =highlighting/emacs/capnp-mode.el= in =capnproto/capnproto=.
+The MELPA recipe is [[https://github.com/melpa/melpa/blob/master/recipes/capnp-mode][recipes/capnp-mode]].
+There is no MELPA recipe named =capnp2-mode=.
+You install this package from [[https://github.com/HaoZeke/capnp2-mode][HaoZeke/capnp2-mode]].
 
-** Installation
+* Install
 :PROPERTIES:
-:CUSTOM_ID: installation
+:CUSTOM_ID: install
 :END:
 
-*** Obtaining the Package
-:PROPERTIES:
-:CUSTOM_ID: obtaining-the-package
-:END:
-
-**** MELPA
-:PROPERTIES:
-:CUSTOM_ID: melpa
-:END:
-
-The easiest installation method is via MELPA and it is advisable to use
-one of the many [[https://melpa.org/#/getting-started][MELPA
-installation methods]].
-
-For example, with
-[[https://github.com/jwiegley/use-package][use-package]] one can simply
-use the following:
+Clone the repository and put it on =load-path=.
+From Emacs 24.3 upward:
 
 #+BEGIN_SRC emacs-lisp
-(use-package capnp2-mode)
+(add-to-list 'load-path "~/src/capnp2-mode")
+(require 'capnp2-mode)
 #+END_SRC
 
-**** Manually
+On Emacs 29, =use-package= and =package-vc-install= are included.
+The steps, and the command that loads this checkout, are in [[file:docs/install.org][Install]].
+
+* One schema
 :PROPERTIES:
-:CUSTOM_ID: manually
+:CUSTOM_ID: one-schema
 :END:
 
-Assuming for some reason you have downloaded the file to
-=~/.emacs.d/lisp= you would do the following (kanged
-[[http://ergoemacs.org/emacs/emacs_installing_packages.html][from
-here]]):
+=examples/point.capnp2= is a schema for one =Point= message, plus two interfaces and one =union=.
+Loading =capnp2-mode.el= adds ="\\.capnp2\\'"= to =auto-mode-alist=, so a visit of that file selects =capnp2-mode=.
 
-#+BEGIN_SRC emacs-lisp
-;; Tell emacs where is your personal elisp lib dir
-(add-to-list 'load-path "~/.emacs.d/lisp/")
-;; load the package.
-(load "capnp2-mode")
+From the repository root, this command fontifies the file and prints the face of the first =struct=.
+That occurrence is the annotation target in =annotation doc(struct, field)=, and the face is =font-lock-keyword-face=.
+
+#+BEGIN_SRC sh
+out=$(emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
+  --eval '(progn (font-lock-ensure) (goto-char (point-min)) (search-forward "struct") (goto-char (match-beginning 0)) (princ (format "%s\n" (get-text-property (point) (quote face)))))')
+test "$out" = "font-lock-keyword-face"
 #+END_SRC
 
-*** Autoloading & Auto-recognition
+The same file is read back, token by token, in [[file:docs/tutorial.org][the tutorial]].
+This package does not encode =Point=.
+
+* Pages
 :PROPERTIES:
-:CUSTOM_ID: autoloading-auto-recognition
+:CUSTOM_ID: pages
 :END:
 
-To automatically turn on the CAPNP2 mode for editing your input scripts,
-use the following line as the *first* line of your script:
+- [[file:docs/index.org][Documentation index]]
+- [[file:docs/install.org][Install]]
+- [[file:docs/tutorial.org][Tutorial]]
+- [[file:docs/usage.org][Usage]]
+- [[file:docs/codegen.org][Schemas for code generation]]
+- [[file:docs/rpc.org][Interface definitions]]
+- [[file:docs/reference.org][Reference]]
+- [[file:docs/parity.org][Parity]]
+- [[file:SECURITY.md][Security]]
 
-#+BEGIN_SRC emacs-lisp
-# -*- capnp2 -*-
-#+END_SRC
-
-For automatically switching on the CAPNP2 mode based on filename
-patterns, e.g. for =in.*= and =*.lmp= files, add the following code to
-your =.emacs=:
-
-#+BEGIN_SRC emacs-lisp
-(autoload 'capnp2-mode "capnp2-mode.el" "CAPNP mode." t)
-(setq auto-mode-alist (append auto-mode-alist
-                          '(("\\.capnp\\'" . capnp2-mode))
-                          ))
-#+END_SRC
-
-** Status
+* Checks
 :PROPERTIES:
-:CUSTOM_ID: status
+:CUSTOM_ID: checks
 :END:
 
-** Implementation Details
-:PROPERTIES:
-:CUSTOM_ID: implementation-details
-:END:
+=make test= byte-compiles =capnp2-mode.el= and runs =test/capnp2-highlight-test.el= and =test/capnp2-mode-tests.el=.
+=make docs= writes =docs/parity.html= and exports the org pages to =site/=.
+=make check= runs the byte-compile, both ERT files, the prose check, the link checks, and the examples.
+The GitHub Actions workflow =.github/workflows/emacs.yml= runs =make check= on Ubuntu 24.04.
 
-=capnp2-mode= is derived from =c-mode= which provides some
-basic syntax highlighting of strings, comments, etc.
-
-The MELPA recipe used for this package is simply:
-
-#+BEGIN_SRC emacs-lisp
-(capnp2-mode :fetcher github :repo "HaoZeke/capnp2-mode")
+#+BEGIN_SRC sh
+make test
 #+END_SRC
 
-** License
+#+BEGIN_SRC sh
+make docs
+python3 docs/check-links.py .
+#+END_SRC
+
+* License
 :PROPERTIES:
 :CUSTOM_ID: license
 :END:
 
-MIT
+MIT. See [[file:LICENSE][LICENSE]] and the [[https://github.com/HaoZeke/capnp2-mode/blob/main/LICENSE][copy on GitHub]].

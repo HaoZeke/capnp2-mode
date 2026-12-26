@@ -1,0 +1,125 @@
+#+TITLE: Reference
+#+OPTIONS: toc:t num:nil author:nil date:nil
+
+* Reference
+:PROPERTIES:
+:CUSTOM_ID: reference
+:END:
+
+These are the symbols in =capnp2-mode.el= at version 0.0.2.
+The lists below are the values in that file.
+Back to the [[file:index.org][index]].
+
+* capnp2-mode
+:PROPERTIES:
+:CUSTOM_ID: capnp2-mode
+:END:
+
+=capnp2-mode= is a major mode derived from =c-mode=.
+The mode name string is =Cap'n Proto=.
+The docstring is "Major mode for editing Cap'n Proto schema files."
+=:syntax-table= is =capnp2-mode-syntax-table=.
+The body sets:
+
+| Variable | Value |
+|----------|-------|
+| =font-lock-defaults= | =((capnp2-font-lock-keywords))= |
+| =comment-start= | ="# "= |
+| =comment-end= | =""= |
+| =indent-line-function= | =c-indent-line= |
+
+The feature provided at the end of the file is =capnp2-mode=.
+=Package-Requires= is =((emacs "24.3"))=.
+=lexical-binding= is =t=.
+
+* Lists
+:PROPERTIES:
+:CUSTOM_ID: lists
+:END:
+
+=capnp2-keywords= has 16 strings:
+
+#+BEGIN_SRC emacs-lisp
+("struct" "enum" "interface" "union" "import"
+ "using" "const" "annotation" "extends" "in"
+ "of" "on" "as" "with" "from" "fixed")
+#+END_SRC
+
+=capnp2-builtins= has 20 strings:
+
+#+BEGIN_SRC emacs-lisp
+("union" "group" "Void" "Bool" "Int8" "Int16"
+ "Int32" "Int64" "UInt8" "UInt16" "UInt32"
+ "UInt64" "Float32" "Float64" "Text" "Data"
+ "AnyPointer" "AnyStruct" "Capability" "List")
+#+END_SRC
+
+=capnp2-constants= is =("true" "false" "inf")=.
+
+=capnp2-annotation-targets= has 13 strings:
+
+#+BEGIN_SRC emacs-lisp
+("file" "struct" "field" "union" "group" "enum" "enumerant"
+ "interface" "method" "param" "annotation" "const" "*")
+#+END_SRC
+
+* Regexps
+:PROPERTIES:
+:CUSTOM_ID: regexps
+:END:
+
+| Symbol | Value |
+|--------+-------|
+| =capnp2-comment-regexp= | =#.*$= |
+| =capnp2-type-regexp= | =\_<\([A-Za-z_][A-Za-z0-9_]*\)\_>= |
+| =capnp2-number-regexp= | =\_<[0-9]+\_>= |
+| =capnp2-float-regexp= | =\_<[0-9]+\.[0-9]*\([eE][-+]?[0-9]+\)?\_>= |
+| =capnp2-unique-id-regexp= | =@0x[0-9A-Fa-f]+\b= |
+| =capnp2-annotation-regexp= | =\([$]\w+\)(\([^)]+\))?= |
+
+The annotation pattern is written in the source as the Lisp string ="\\([$]\\w+\\)(\\([^)]+\\))?"=.
+The =?= applies to the final =)=, so a call with empty parentheses does not match.
+=$foo= does not match.
+=$foo()= does not match.
+=$foo(bar)= matches, and so does =$doc("a 2D point")=.
+
+* Syntax table
+:PROPERTIES:
+:CUSTOM_ID: syntax
+:END:
+
+=capnp2-mode-syntax-table= starts from the standard syntax table.
+It then sets =#= to comment-start syntax and newline to comment-end syntax.
+="= keeps the standard string syntax.
+In a =capnp2-mode= buffer, =(char-syntax ?#)= is =?<=, =(char-syntax ?\n)= is =?>=, and =(char-syntax ?\")= is =?"=.
+
+* Font lock
+:PROPERTIES:
+:CUSTOM_ID: font-lock
+:END:
+
+=capnp2-font-lock-keywords= applies 10 rules, in this order.
+A later rule does not override a face that an earlier rule already set.
+
+1. =capnp2-keywords= with =font-lock-keyword-face=.
+2. =capnp2-builtins= with =font-lock-type-face=.
+3. =capnp2-constants= with =font-lock-constant-face=.
+4. =capnp2-type-regexp= with =font-lock-variable-name-face=. This matches every identifier the earlier rules left alone.
+5. =capnp2-number-regexp= with =font-lock-constant-face=.
+6. =capnp2-float-regexp= with =font-lock-constant-face=. Digit runs already painted by rule 5 stay as they are, so =3.14159= is the digit =3=, an unfontified dot, and the digits =14159=. =1.5e-3= is the digit =1= and then unfontified =.5e-3=. =10e2= matches none of the rules.
+7. =capnp2-unique-id-regexp= with =font-lock-constant-face=. =@0xA= is one constant span. =@0= is an unfontified =@= and a constant =0= from rule 5.
+8. =capnp2-comment-regexp= with =font-lock-comment-face=. Syntactic comment fontification still paints =# = as =font-lock-comment-delimiter-face= and the rest of the line as =font-lock-comment-face=.
+9. =capnp2-annotation-regexp=. Group 1 is =font-lock-preprocessor-face=. Group 2 is =font-lock-string-face= only where no face is set yet. In =$foo(bar)=, =bar= stays =font-lock-variable-name-face= from rule 4. In =$doc("hello")=, the quoted text is =font-lock-string-face=.
+10. =capnp2-annotation-targets= with =font-lock-builtin-face=. Identifiers in that list already have a face from rules 1, 2, or 4. =*= does not match the word regexp, so a lone asterisk has no face. After font-lock, =method=, =file=, =enumerant=, =param=, and =field= are =font-lock-variable-name-face=, not =font-lock-builtin-face=.
+
+=union= is in both =capnp2-keywords= and =capnp2-builtins=.
+Rule 1 wins, so =union= is =font-lock-keyword-face=.
+=group= is only in =capnp2-builtins=, so =group= is =font-lock-type-face=.
+
+* auto-mode-alist
+:PROPERTIES:
+:CUSTOM_ID: auto-mode
+:END:
+
+The file adds =("\\.capnp2\\'" . capnp2-mode)=.
+It does not add a =*.capnp= entry.

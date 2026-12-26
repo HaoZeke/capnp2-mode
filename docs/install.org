@@ -1,0 +1,96 @@
+#+TITLE: Install capnp2-mode
+#+OPTIONS: toc:t num:nil author:nil date:nil
+
+* Install
+:PROPERTIES:
+:CUSTOM_ID: install
+:END:
+
+You install =capnp2-mode= from this repository.
+MELPA does not ship it.
+See [[file:../readme.org][readme.org]] and the [[file:index.org][index]].
+
+* Manual load-path
+:PROPERTIES:
+:CUSTOM_ID: manual
+:END:
+
+=Package-Requires= is =((emacs "24.3"))=.
+On Emacs 24.3 and later, clone the repository and load the file:
+
+#+BEGIN_SRC emacs-lisp
+(add-to-list 'load-path "~/src/capnp2-mode")
+(autoload 'capnp2-mode "capnp2-mode" "Major mode for Cap'n Proto schema files." t)
+(require 'capnp2-mode)
+#+END_SRC
+
+The form above is what you put in your init file.
+This checkout loads with the command below.
+It prints =t= when =capnp2-mode= is a command.
+
+#+BEGIN_SRC sh
+out=$(emacs -Q --batch -L . \
+  --eval '(add-to-list (quote load-path) ".")' \
+  --eval '(require (quote capnp2-mode))' \
+  --eval '(princ (format "%s\n" (commandp (quote capnp2-mode))))')
+test "$out" = "t"
+#+END_SRC
+
+The header comment in =capnp2-mode.el= shows an =autoload= for =*.capnp=.
+The form that runs is the =add-to-list= at the bottom of the file, and that form registers =*.capnp2= only.
+[[file:usage.org::#file-names][Usage]] shows both cases.
+
+* use-package on Emacs 29
+:PROPERTIES:
+:CUSTOM_ID: use-package
+:END:
+
+Emacs 29 includes =use-package=.
+=:vc= is not defined in Emacs 29.3, so you point =:load-path= at a clone:
+
+#+BEGIN_SRC emacs-lisp
+(use-package capnp2-mode
+  :load-path "~/src/capnp2-mode")
+#+END_SRC
+
+From this repository, on Emacs 29, the =:load-path= value is the absolute path of the checkout.
+A relative =.= does not lead =use-package= to the file in batch mode.
+
+#+BEGIN_SRC sh
+out=$(emacs -Q --batch \
+  --eval '(require (quote use-package))' \
+  --eval "(use-package capnp2-mode :load-path \"$(pwd)\")" \
+  --eval '(princ (format "%s\n" (commandp (quote capnp2-mode))))')
+test "$out" = "t"
+#+END_SRC
+
+* package-vc-install on Emacs 29
+:PROPERTIES:
+:CUSTOM_ID: package-vc
+:END:
+
+Emacs 29 also includes =package-vc-install=.
+The package specification uses =:url=.
+In the Emacs manual this is section 50.5, Fetching Package Sources.
+The specification below is the manual's form, with this repository's name and URL.
+
+#+BEGIN_SRC emacs-lisp
+(package-vc-install
+ '(capnp2-mode :url "https://github.com/HaoZeke/capnp2-mode"))
+#+END_SRC
+
+That command clones the GitHub repository into your Emacs package directory.
+The tutorial commands do not run it.
+They load the working tree with =-L .= so they stay inside this checkout.
+
+* MELPA ships capnp-mode
+:PROPERTIES:
+:CUSTOM_ID: melpa
+:END:
+
+Do not install =capnp2-mode= from MELPA.
+MELPA builds =capnp-mode= from =capnproto/capnproto=, file =highlighting/emacs/capnp-mode.el=.
+The recipe names no branch.
+On 2026-12-26 the default branch of that repository is =v2=.
+[[file:parity.org][Parity]] compares the two modes.
+The recipe file is [[https://github.com/melpa/melpa/blob/master/recipes/capnp-mode][recipes/capnp-mode]].

@@ -1,4 +1,4 @@
-;;; export.el --- Write docs/parity.html from docs/parity.org -*- lexical-binding: t; -*-
+;;; export.el --- Write docs/parity.html and the site HTML -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 
@@ -6,7 +6,8 @@
 ;;
 ;;   emacs -Q --batch -l docs/export.el
 ;;
-;; from the repository root. It writes docs/parity.html next to the org file.
+;; from the repository root. It writes docs/parity.html next to the org
+;; file, and it writes the other org pages under site/.
 
 ;;; Code:
 
@@ -14,15 +15,55 @@
 
 (setq org-export-with-broken-links nil
       org-confirm-babel-evaluate nil
-      org-html-htmlize-output-type nil)
+      org-html-htmlize-output-type nil
+      org-html-postamble nil
+      org-html-validation-link nil
+      org-html-link-org-files-as-html t
+      org-export-with-toc t
+      org-export-with-author nil
+      org-export-with-date nil
+      org-export-with-section-numbers nil
+      make-backup-files nil
+      coding-system-for-write 'utf-8)
 
-(let* ((dir (file-name-directory (expand-file-name load-file-name)))
-       (org (expand-file-name "parity.org" dir)))
-  (unless (file-exists-p org)
-    (error "Missing %s" org))
-  (find-file org)
-  (org-html-export-to-html)
-  (kill-buffer))
+(setq default-directory
+      (expand-file-name
+       ".." (file-name-directory (or load-file-name buffer-file-name))))
+
+(let ((parity (expand-file-name "docs/parity.org" default-directory)))
+  (unless (file-exists-p parity)
+    (error "Missing %s" parity))
+  (with-current-buffer (find-file-noselect parity)
+    (org-html-export-to-html)
+    (kill-buffer)))
+
+(let* ((root default-directory)
+       (site (expand-file-name "site" root))
+       (docs (directory-files (expand-file-name "docs" root) t "\\.org\\'"))
+       (orgs (cons (expand-file-name "readme.org" root) docs)))
+  (dolist (org orgs)
+    (let* ((rel (file-relative-name org root))
+           (out (expand-file-name
+                 (concat (file-name-sans-extension rel) ".html")
+                 site)))
+      (make-directory (file-name-directory out) t)
+      (with-current-buffer (find-file-noselect org)
+        (setq buffer-file-coding-system 'utf-8)
+        (org-export-to-file 'html out)
+        (kill-buffer))))
+  (copy-file (expand-file-name "LICENSE" root)
+             (expand-file-name "LICENSE" site)
+             t)
+  (copy-file (expand-file-name "SECURITY.md" root)
+             (expand-file-name "SECURITY.md" site)
+             t)
+  (let ((dest (expand-file-name "examples" site)))
+    (make-directory dest t)
+    (dolist (file (directory-files (expand-file-name "examples" root) t "\\`[^.]"))
+      (when (file-regular-p file)
+        (copy-file file
+                   (expand-file-name (file-name-nondirectory file) dest)
+                   t)))))
 
 (provide 'export)
 ;;; export.el ends here
