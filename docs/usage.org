@@ -669,8 +669,8 @@ emacs -Q --batch -L . -l capnp2-mode.el \
 =capnp2-mode= sets =font-lock-defaults= to =((capnp2-font-lock-keywords))=.
 That value is not =equal= to the symbol =capnp2-font-lock-keywords=.
 After =font-lock-ensure=, =font-lock-keywords= has length 12 and its first element is =t=.
-The second element is the list that =capnp2-font-lock-keywords= holds.
-The other 10 elements come after that list, in the same order.
+The second element is the value of =capnp2-font-lock-keywords=.
+The other 10 elements come after that value, in the same order.
 The symbol =capnp2-font-lock-keywords= is not an element of =font-lock-keywords=.
 After that call, the words =if=, =for=, and =while= take =font-lock-variable-name-face=.
 The word =struct= takes =font-lock-keyword-face=.
