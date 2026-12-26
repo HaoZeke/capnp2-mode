@@ -13,10 +13,10 @@ The mode command is =capnp2-mode=, and the source file is =capnp2-mode.el=.
 
 The mode highlights 16 keywords, 20 built-in type names, the literals =true=, =false=, and =inf=, numbers, file ids that match =@0x...=, =#= comments, and =$Name(...)= annotations.
 It indents with =c-indent-line=.
-It does not compile a schema, encode a message, or speak RPC.
+It does not compile a schema, encode a message, or send an RPC call.
 
 This package is not on MELPA.
-MELPA ships a different package, =capnp-mode=, from =highlighting/emacs/capnp-mode.el= in =capnproto/capnproto=.
+MELPA distributes a different package, =capnp-mode=, from =highlighting/emacs/capnp-mode.el= in =capnproto/capnproto=.
 The MELPA recipe is [[https://github.com/melpa/melpa/blob/master/recipes/capnp-mode][recipes/capnp-mode]].
 There is no MELPA recipe named =capnp2-mode=.
 You install this package from [[https://github.com/HaoZeke/capnp2-mode][HaoZeke/capnp2-mode]].

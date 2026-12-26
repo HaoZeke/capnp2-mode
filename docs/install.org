@@ -7,7 +7,7 @@
 :END:
 
 You install =capnp2-mode= from this repository.
-MELPA does not ship it.
+MELPA does not distribute it.
 See [[file:../readme.org][readme.org]] and the [[file:index.org][index]].
 
 * Manual load-path
@@ -108,7 +108,7 @@ On a later Emacs start the init file keeps the =require= above.
 A second call asks =Overwrite previous checkout for package `capnp2-mode'?=.
 If you answer no, Emacs signals =There already exists a checkout for capnp2-mode=.
 
-* MELPA ships capnp-mode
+* MELPA distributes capnp-mode
 :PROPERTIES:
 :CUSTOM_ID: melpa
 :END:

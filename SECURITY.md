@@ -82,8 +82,8 @@ In `` `line # inside` `` from `test/highlight-sample.capnp2`, `#` takes `font-lo
 The space after `#` takes `font-lock-comment-delimiter-face`.
 `font-lock-default-fontify-syntactically` calls `comment-normalize-vars` because `comment-end-skip` is nil.
 `looking-at` on the normalized `comment-start-skip` matches `"# "`.
-After that space, the line takes `font-lock-comment-face` through the semicolon.
-That span is `inside`, the closing backtick, and the semicolon.
+After that space, `font-lock-comment-face` runs through the newline.
+That span is `inside`, the closing backtick, the semicolon, and the newline.
 The compiler lexer treats backtick text as a string literal.
 The faces and the lexer disagree on that line.
 You read that line in the compiler when the backtick text matters.

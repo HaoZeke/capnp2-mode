@@ -32,7 +32,7 @@ The comment at the top of ~capnp2-mode.el~ shows an ~autoload~ form whose regexp
 
 MELPA's recipe ~capnp-mode~ fetches ~highlighting/emacs/capnp-mode.el~ from ~capnproto/capnproto~. That file's live ~auto-mode-alist~ entry matches ~\\.capnp\\'~. There is no MELPA recipe named ~capnp2-mode~. Loading both libraries associates ~*.capnp~ with upstream ~capnp-mode~ and ~*.capnp2~ with ~capnp2-mode~.
 
-* How a face wins
+* Which rule sets the face
 
 ~capnp2-font-lock-keywords~ is one list. Font-lock walks it from the top. A later rule leaves an existing face in place. The order in the file is:
 
@@ -102,7 +102,7 @@ Upstream ~capnp--types~ is the same 20-name list. Upstream has no rule that face
 
 * Literals
 
-~capnp2-constants~ is ~true~, ~false~, and ~inf~. They receive ~font-lock-constant-face~. ~-inf~ leaves the minus sign unfontified and paints ~inf~ with the constant face.
+~capnp2-constants~ is ~true~, ~false~, and ~inf~. They receive ~font-lock-constant-face~. ~-inf~ leaves the minus sign unfontified and gives ~inf~ the constant face.
 
 ~node-translator.c++~ ~compileValueInner~ accepts five bare names as literals: ~void~, ~true~, ~false~, ~nan~, and ~inf~. In the sample, ~nan~ and ~void~ receive ~font-lock-variable-name-face~. The type name ~Void~ still receives the type face, because the match is case sensitive.
 

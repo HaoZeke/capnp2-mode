@@ -16,7 +16,7 @@ Back to the [[file:index.org][index]].
 :CUSTOM_ID: forms
 :END:
 
-A generator reads these forms. The mode paints them as follows.
+A generator reads these forms. The mode gives them these faces.
 
 | Form | Example in the file | Face of the first match |
 |------+--------------------+-------------------------|
