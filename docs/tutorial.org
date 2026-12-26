@@ -10,7 +10,7 @@ You fontify one schema and read the faces back.
 The schema defines a =Point= message.
 Building the message and decoding one belong to other tools.
 The command below visits the file and calls =font-lock-ensure=.
-It prints the 15 faces that the shell test checks.
+It prints the 15 lines that the shell test checks.
 Each face is read in the same =--eval= form as the search that finds it.
 Emacs resets the match data while it reads the next command-line argument.
 Back to the [[file:index.org][index]].

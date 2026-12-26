@@ -89,7 +89,7 @@ On GNU Emacs 29.3 the buffer-local style is =gnu= and =c-basic-offset= is 2.
 =struct Shape= has no parenthesis before its brace.
 =struct Shape= has no semicolon after the closing brace.
 =c-guess-basic-syntax= reads that closing brace as =class-close=.
-A top-level struct after =struct Shape= moves by 2 spaces.
+A top-level struct after =struct Shape= moves by 2 spaces when that struct has no parenthesis before its brace.
 The header moves by 2 spaces.
 The field moves by 2 spaces.
 The closing brace moves by 2 spaces.
@@ -99,6 +99,11 @@ The next top-level struct stays at column 0.
 =struct Shape= with only =area @0 :Float64;= gives the same columns.
 A leading =union= block gives the same columns.
 The anchor line for that block is =union {=.
+A parenthesis before the brace of that following struct moves the header by 2 spaces.
+The field of =struct After $doc("n")= is at column 2.
+The closing brace of that struct stays at column 0.
+=c-guess-basic-syntax= reads that closing brace as =defun-close=.
+The struct after that header stays at column 0.
 A =union= inside =struct Point= leaves the next struct at column 0.
 =struct After= in that buffer has no parenthesis before its brace.
 =struct Later= then moves by 2 spaces.
@@ -108,7 +113,10 @@ You move that =union= into =struct Point= and keep =struct Shape= last.
 =indent-region= leaves the edited buffer unchanged.
 A semicolon after the closing brace leaves the next struct at column 0.
 A field written as =name :group {= places =point :group {= at column 0.
-The next top-level struct moves by 2 spaces, header and body.
+When the next top-level struct has no parenthesis before its brace, the header moves by 2 spaces.
+The field moves by 2 spaces.
+The closing brace moves by 2 spaces.
+A parenthesis before that brace gives the same columns as =struct After $doc("n")=.
 
 #+BEGIN_SRC sh
 emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
@@ -123,7 +131,8 @@ emacs -Q --batch -L . -l capnp2-mode.el \
 
 The group command exits 0 when the indented text matches that string.
 You run these commands on GNU Emacs 29.3.
-The next command checks each case above.
+The next command checks the =struct Shape= buffers, the leading =union=, and the =struct Point= buffers.
+The same command checks the semicolon and the =$doc= headers.
 
 #+BEGIN_SRC sh
 d=$(mktemp -d)
@@ -276,6 +285,56 @@ struct After {
 EOF
 cp "$d/shape-semi.capnp2" "$d/shape-semi.expected"
 
+cat > "$d/shape-doc.capnp2" << 'EOF'
+struct Shape {
+  area @0 :Float64;
+}
+
+struct After $doc("n") {
+  z @0 :Float64;
+}
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+cat > "$d/shape-doc.expected" << 'EOF'
+struct Shape {
+  area @0 :Float64;
+}
+
+  struct After $doc("n") {
+  z @0 :Float64;
+}
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+
+cat > "$d/group-doc.capnp2" << 'EOF'
+struct Boxed {
+  point :group {
+    x @3 :Float64;
+    y @4 :Float64;
+  }
+}
+struct Point $doc("a 2D point") {
+  x @0 :Float64;
+}
+EOF
+cat > "$d/group-doc.expected" << 'EOF'
+struct Boxed {
+point :group {
+  x @3 :Float64;
+  y @4 :Float64;
+}
+}
+  struct Point $doc("a 2D point") {
+  x @0 :Float64;
+}
+EOF
+
 cp examples/point.capnp2 "$d/file-plus.capnp2"
 printf '\nstruct After {\n  z @0 :Float64;\n}\n\nstruct Later {\n  w @0 :Float64;\n}\n' >> "$d/file-plus.capnp2"
 {
@@ -288,6 +347,8 @@ run_one shape-area
 run_one bare-union
 run_one point-union
 run_one shape-semi
+run_one shape-doc
+run_one group-doc
 run_one file-plus
 
 emacs -Q --batch -L . -l capnp2-mode.el \
