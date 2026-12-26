@@ -1,0 +1,107 @@
+#+TITLE: Tutorial
+#+OPTIONS: toc:t num:nil author:nil date:nil
+
+* Tutorial
+:PROPERTIES:
+:CUSTOM_ID: tutorial
+:END:
+
+You fontify one schema and read the faces back.
+The schema defines a =Point= message.
+Building the message and decoding one belong to other tools.
+The command below visits the file and calls =font-lock-ensure=.
+It prints the 15 lines that the shell test checks.
+Each face is read in the same =--eval= form as the search that finds it.
+Emacs resets the match data while it reads the next command-line argument.
+Back to the [[file:index.org][index]].
+
+* The schema
+:PROPERTIES:
+:CUSTOM_ID: schema
+:END:
+
+The file is [[file:../examples/point.capnp2][examples/point.capnp2]].
+
+#+BEGIN_SRC text
+# -*- mode: capnp2 -*-
+@0xa1b2c3d4e5f60718;
+
+using Cxx = import "/capnp/c++.capnp";
+
+annotation doc(struct, field) :Text;
+
+const flag :Bool = true;
+const big :Float32 = inf;
+const pi :Float32 = 3.14159;
+
+struct Point $doc("a 2D point") {
+  x @0 :Float64;
+  y @1 :Float64;
+}
+
+interface Readable {
+  read @0 () -> (point :Point);
+}
+
+interface PointStore extends(Readable) {
+  get @0 (id :UInt32) -> (point :Point);
+}
+
+struct Shape {
+  area @0 :Float64;
+  union {
+    circle @1 :Float64;
+    square @2 :Float64;
+  }
+}
+#+END_SRC
+
+=import= names a path and leaves that file unread.
+=struct Point= is the message type.
+=interface PointStore= is an RPC declaration.
+The mode only fontifies both.
+
+* Read the faces
+:PROPERTIES:
+:CUSTOM_ID: faces
+:END:
+
+Run this from the repository root.
+
+#+BEGIN_SRC sh
+out=$(emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
+  --eval '(font-lock-ensure)' \
+  --eval '(defun capnp2-doc-face (needle) (goto-char (point-min)) (unless (search-forward needle nil t) (kill-emacs 2)) (get-text-property (match-beginning 0) (quote face)))' \
+  --eval '(dolist (word (quote ("struct" "import" "annotation" "true" "inf" "Float64" "union" "interface" "extends" "field"))) (princ (format "%s %s\n" word (capnp2-doc-face word))))' \
+  --eval '(princ (format "docname %s\n" (capnp2-doc-face "$doc")))' \
+  --eval '(princ (format "fileid %s\n" (capnp2-doc-face "@0xa1b2c3d4e5f60718")))' \
+  --eval '(princ (format "comment %s\n" (capnp2-doc-face "mode:")))' \
+  --eval '(progn (goto-char (point-min)) (search-forward "3.14159") (goto-char (match-beginning 0)) (princ (format "pi0 %s\n" (get-text-property (point) (quote face)))) (princ (format "pi1 %s\n" (get-text-property (1+ (point)) (quote face)))))')
+printf '%s\n' "$out"
+test "$out" = "struct font-lock-keyword-face
+import font-lock-keyword-face
+annotation font-lock-keyword-face
+true font-lock-constant-face
+inf font-lock-constant-face
+Float64 font-lock-type-face
+union font-lock-keyword-face
+interface font-lock-keyword-face
+extends font-lock-keyword-face
+field font-lock-variable-name-face
+docname font-lock-preprocessor-face
+fileid font-lock-constant-face
+comment font-lock-comment-face
+pi0 font-lock-constant-face
+pi1 nil"
+#+END_SRC
+
+=struct= is the first match, inside =annotation doc(struct, field)=.
+It is =font-lock-keyword-face=, because =capnp2-keywords= is the first font-lock rule.
+=field= is =font-lock-variable-name-face=.
+=capnp2-type-regexp= matches that identifier before the annotation-target rule runs.
+The later rule keeps the existing face.
+=pi0= is the digit =3= in =3.14159=.
+=pi1= is the following dot, which has no face.
+=capnp2-number-regexp= matches each digit run.
+=capnp2-float-regexp= leaves the number face in place.
+The symbol list is in the [[file:reference.org][reference]].
