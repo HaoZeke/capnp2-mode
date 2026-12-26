@@ -113,10 +113,11 @@ The closing brace stays at column 0.
 =c-guess-basic-syntax= reads that closing brace as =defun-close=.
 The anchor line is =struct Shape {=.
 =struct Later= stays at column 0.
-A line =# other= leaves the header at column 2.
+A line =# other= between the closing brace of =struct Shape= and the next struct stays at column 0.
+=c-guess-basic-syntax= reports =topmost-intro-cont= and =cpp-macro= on that =# other= line.
+The next header is at column 2.
 The field is at column 2 when the input field is at column 0, column 2, or column 6.
 The closing brace stays at column 0.
-=c-guess-basic-syntax= reports =topmost-intro-cont= and =cpp-macro= on that line.
 That closing brace is =defun-close=, and its anchor line is =struct Shape {=.
 A line that holds only =#= is at column 2.
 A line =##= is at column 2.
@@ -156,12 +157,12 @@ When the next top-level struct has no parenthesis before its brace and no line s
 The field moves by 2 spaces.
 The closing brace moves by 2 spaces.
 When only blank lines sit between the 2 structs, the header, the field, and the closing brace each move by 2 spaces.
-A line =# note= between the 2 structs leaves the header at column 2.
+A line =# note= between the 2 structs stays at column 0.
+=c-guess-basic-syntax= reports =topmost-intro-cont= and =cpp-macro= on that =# note= line.
+The next header is at column 2.
 The field is at column 2.
 The closing brace stays at column 0.
 =c-guess-basic-syntax= reads that closing brace as =defun-close=.
-=c-guess-basic-syntax= reports =topmost-intro-cont= and =cpp-macro= on that line.
-That line is at column 0.
 A parenthesis on the header, outside a string and outside a comment, on the same line as that brace, gives the same columns as =struct After $doc("n") {=.
 A line that holds only the opening brace places the field at column 4 and the closing brace at column 2.
 When a parenthesis on the header before that brace is outside a string and outside a comment, =c-guess-basic-syntax= reads that closing brace as =defun-close=.
