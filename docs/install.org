@@ -102,8 +102,11 @@ test "$before" = "nil"
 test "$after" = "t"
 #+END_SRC
 
-The tutorial shell blocks load this checkout with =-L .=.
-=package-vc-install= stays in the init file.
+The tutorial shell block loads this checkout with =-L .=.
+You run =package-vc-install= once.
+On a later Emacs start the init file keeps the =require= above.
+A second call asks =Overwrite previous checkout for package `capnp2-mode'?=.
+If you answer no, Emacs signals =There already exists a checkout for capnp2-mode=.
 
 * MELPA ships capnp-mode
 :PROPERTIES:
