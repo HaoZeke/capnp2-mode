@@ -99,7 +99,9 @@ The anchor line is =struct Shape {=.
 The next top-level struct stays at column 0.
 When no line sits between the 2 structs, the header, the field, and the closing brace each move by 2 spaces.
 =c-guess-basic-syntax= reads that closing brace as =class-close=.
-The anchor line is =struct Shape {=.
+The anchor line of that closing brace is the =struct After {= header, including its 2 leading spaces.
+=c-guess-basic-syntax= reports =topmost-intro-cont= on that header.
+The anchor line of that header is =struct Shape {=.
 =struct Shape= with only =area @0 :Float64;= gives the same columns.
 A leading =union= block gives the same columns.
 The anchor line for that block is =union {=.
@@ -111,9 +113,19 @@ The closing brace stays at column 0.
 =c-guess-basic-syntax= reads that closing brace as =defun-close=.
 The anchor line is =struct Shape {=.
 =struct Later= stays at column 0.
+A line =# other= leaves the header at column 2.
+The field is at column 2 when the input field is at column 0, column 2, or column 6.
+The closing brace stays at column 0.
+=c-guess-basic-syntax= reports =topmost-intro-cont= and =cpp-macro= on that line.
+That closing brace is =defun-close=, and its anchor line is =struct Shape {=.
+A line that holds only =#= is at column 2.
+A line =##= is at column 2.
+The header, the field, and the closing brace after either line each move by 2 spaces.
+=c-guess-basic-syntax= reads that closing brace as =class-close=.
 =indent-region= signals =End position is smaller than start position= when the first line is =# note=.
-The signal comes from =c-syntactic-end-of-macro=.
-A batch visit of a file whose first line is =# note= exits 255.
+=parse-partial-sexp= signals that error inside =c-syntactic-end-of-macro=.
+A batch visit of a =*.capnp2= file whose first line is =# note= exits 0, and the buffer is in =capnp2-mode=.
+The same visit followed by =indent-region= exits 255.
 The first line =# -*- mode: capnp2 -*-= does not signal.
 The struct that follows that mode line has its field at column 2 and its closing brace at column 0.
 =c-guess-basic-syntax= reads that closing brace as =defun-close=.
@@ -175,7 +187,10 @@ The group command exits 0 when the indented text matches that string.
 You run these commands on GNU Emacs 29.3.
 The next command checks the =struct Shape= buffers, the leading =union=, and the =struct Point= buffers.
 The same command checks the semicolon, the =$doc= headers, a line that holds only the opening brace, a parenthesis inside a string, =struct After # (n)=, =$doc("a (b) c")=, =$doc("n") # (x)=, and a line =# note=.
-The same command checks a first line =# note= and a first line =# -*- mode: capnp2 -*-=.
+The same command checks a line =# other=, a line that holds only =#=, and a line =##=.
+The same command checks the anchor line of the closing brace when no line sits between the 2 structs.
+The same command checks a first line =# note=, a batch visit of that file that exits 0, and the =indent-region= call that exits 255.
+The same command checks a first line =# -*- mode: capnp2 -*-=.
 
 #+BEGIN_SRC sh
 d=$(mktemp -d)
@@ -831,6 +846,42 @@ cat > "$d/paren-syntax.el" << 'EOF'
   (kill-emacs 1))
 (unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\nstruct After {\n  z @0 :Float64;\n}\n") 'class-close)
   (kill-emacs 1))
+(defun close-anchor (text)
+  (with-temp-buffer
+    (insert text)
+    (capnp2-mode)
+    (indent-region (point-min) (point-max))
+    (goto-char (point-max))
+    (search-backward "}")
+    (beginning-of-line)
+    (let* ((syn (c-guess-basic-syntax))
+           (pos (cadr (car syn))))
+      (list (caar syn)
+            (save-excursion
+              (goto-char pos)
+              (buffer-substring-no-properties
+               (line-beginning-position)
+               (line-end-position)))))))
+(defun header-anchor (text)
+  (with-temp-buffer
+    (insert text)
+    (capnp2-mode)
+    (indent-region (point-min) (point-max))
+    (goto-char (point-min))
+    (search-forward "struct After")
+    (beginning-of-line)
+    (let ((pos (cadr (assq 'topmost-intro-cont (c-guess-basic-syntax)))))
+      (save-excursion
+        (goto-char pos)
+        (buffer-substring-no-properties
+         (line-beginning-position)
+         (line-end-position))))))
+(unless (equal (close-anchor "struct Shape {\n  area @0 :Float64;\n}\nstruct After {\n  z @0 :Float64;\n}\n")
+               '(class-close "  struct After {"))
+  (kill-emacs 1))
+(unless (equal (header-anchor "struct Shape {\n  area @0 :Float64;\n}\nstruct After {\n  z @0 :Float64;\n}\n")
+               "struct Shape {")
+  (kill-emacs 1))
 (unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\n\n# note\nstruct After {\n  z @0 :Float64;\n}\n") 'defun-close)
   (kill-emacs 1))
 (unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\n# note\nstruct After {\n  z @0 :Float64;\n}\n") 'defun-close)
@@ -867,6 +918,37 @@ cat > "$d/paren-syntax.el" << 'EOF'
   (unless (equal (hash-cols (concat "struct Boxed {\n  point :group {\n    x @3 :Float64;\n    y @4 :Float64;\n  }\n}\n# note\nstruct After {\n" prefix "z @0 :Float64;\n}\n"))
                  '(0 2 2 0 defun-close t))
     (kill-emacs 1)))
+(defun hash-any (text)
+  (with-temp-buffer
+    (insert text)
+    (capnp2-mode)
+    (indent-region (point-min) (point-max))
+    (goto-char (point-min))
+    (re-search-forward "^[ \t]*#")
+    (beginning-of-line)
+    (let ((hash-col (current-indentation))
+          (hash-syn (c-guess-basic-syntax)))
+      (search-forward "struct After")
+      (beginning-of-line)
+      (let ((header-col (current-indentation)))
+        (search-forward "z @0")
+        (beginning-of-line)
+        (let ((field-col (current-indentation)))
+          (search-forward "}")
+          (beginning-of-line)
+          (list hash-col header-col field-col (current-indentation)
+                (caar (c-guess-basic-syntax))
+                (and (assq 'cpp-macro hash-syn) t)))))))
+(dolist (prefix '("" "  " "      "))
+  (unless (equal (hash-any (concat "struct Shape {\n  area @0 :Float64;\n}\n# other\nstruct After {\n" prefix "z @0 :Float64;\n}\n"))
+                 '(0 2 2 0 defun-close t))
+    (kill-emacs 1)))
+(unless (equal (hash-any "struct Shape {\n  area @0 :Float64;\n}\n#\nstruct After {\n  z @0 :Float64;\n}\n")
+               '(2 2 4 2 class-close nil))
+  (kill-emacs 1))
+(unless (equal (hash-any "struct Shape {\n  area @0 :Float64;\n}\n##\nstruct After {\n  z @0 :Float64;\n}\n")
+               '(2 2 4 2 class-close nil))
+  (kill-emacs 1))
 (defun indent-text (text)
   (with-temp-buffer
     (insert text)
@@ -880,6 +962,10 @@ EOF
 emacs -Q --batch -L . -l capnp2-mode.el \
   --eval '(with-temp-buffer (insert "# note\nstruct Shape {\n  area @0 :Float64;\n}\n") (capnp2-mode) (condition-case err (progn (indent-region (point-min) (point-max)) (kill-emacs 1)) (error (unless (string-match-p "End position is smaller than start position" (error-message-string err)) (kill-emacs 1)))))'
 printf '# note\nstruct Shape {\n  area @0 :Float64;\n}\n' > "$d/first-note.capnp2"
+visit_status=0
+emacs -Q --batch -L . -l capnp2-mode.el "$d/first-note.capnp2" \
+  --eval '(unless (eq major-mode (quote capnp2-mode)) (kill-emacs 1))' || visit_status=$?
+test "$visit_status" -eq 0
 status=0
 emacs -Q --batch -L . -l capnp2-mode.el "$d/first-note.capnp2" --eval '(indent-region (point-min) (point-max))' || status=$?
 test "$status" -eq 255
