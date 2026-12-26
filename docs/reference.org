@@ -78,10 +78,13 @@ The feature provided at the end of the file is =capnp2-mode=.
 | =capnp2-annotation-regexp= | =\([$]\w+\)(\([^)]+\))?= |
 
 The annotation pattern is written in the source as the Lisp string ="\\([$]\\w+\\)(\\([^)]+\\))?"=.
-The =?= applies to the final =)=, so a call with empty parentheses does not match.
-=$foo= does not match.
-=$foo()= does not match.
-=$foo(bar)= matches, and so does =$doc("a 2D point")=.
+The =?= applies to the final =)=.
+That parenthesis is optional.
+In Emacs 29.3 the pattern matches =$foo(bar)=.
+It also matches =$foo(bar=, where the closing parenthesis is absent.
+=$foo= fails the pattern.
+=$foo()= fails the pattern, because =[^)]+= requires 1 character other than =)=.
+=$doc("a 2D point")= matches.
 
 * Syntax table
 :PROPERTIES:
