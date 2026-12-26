@@ -8,8 +8,9 @@
 
 You fontify one schema and read the faces back.
 The schema defines a =Point= message.
-This package does not build the message and does not decode one.
-The command below visits the file, fontifies it, and prints the 15 lines that the shell test checks.
+Building the message and decoding one belong to other tools.
+The command below visits the file and calls =font-lock-ensure=.
+It prints the 15 faces that the shell test checks.
 Each face is read in the same =--eval= form as the search that finds it.
 Emacs resets the match data while it reads the next command-line argument.
 Back to the [[file:index.org][index]].
@@ -55,7 +56,7 @@ struct Shape {
 }
 #+END_SRC
 
-=import= names a path the mode does not open.
+=import= names a path and leaves that file unread.
 =struct Point= is the message type.
 =interface PointStore= is an RPC declaration.
 The mode only fontifies both.
@@ -97,8 +98,10 @@ pi1 nil"
 =struct= is the first match, inside =annotation doc(struct, field)=.
 It is =font-lock-keyword-face=, because =capnp2-keywords= is the first font-lock rule.
 =field= is =font-lock-variable-name-face=.
-=capnp2-type-regexp= matches that identifier before the annotation-target rule runs, and the later rule does not override an existing face.
+=capnp2-type-regexp= matches that identifier before the annotation-target rule runs.
+The later rule keeps the existing face.
 =pi0= is the digit =3= in =3.14159=.
 =pi1= is the following dot, which has no face.
-=capnp2-number-regexp= matches each digit run, and =capnp2-float-regexp= does not repaint the token.
+=capnp2-number-regexp= matches each digit run.
+=capnp2-float-regexp= leaves the number face in place.
 The symbol list is in the [[file:reference.org][reference]].

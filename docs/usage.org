@@ -65,7 +65,7 @@ To select the mode for every =*.capnp= file, add a second alist entry in your in
 #+END_SRC
 
 That entry is yours.
-The library does not add it.
+The distributed library omits it.
 
 * Comments
 :PROPERTIES:
@@ -84,20 +84,31 @@ The tutorial prints the comment face for =mode:= in the sample file.
 
 =indent-line-function= is =c-indent-line=.
 On GNU Emacs 29.3 the buffer-local style is =gnu= and =c-basic-offset= is 2.
-=indent-region= does not change [[file:../examples/point.capnp2][examples/point.capnp2]].
+=indent-region= leaves [[file:../examples/point.capnp2][examples/point.capnp2]] unchanged.
 =struct Shape= is the last declaration in that file.
-The brace of =struct Shape= follows the name.
-The closing brace ends the declaration.
-A following top-level struct is indented by 2 spaces, including the lines inside it.
-The top-level struct after that one stays at column 0.
-The same shift happens when =struct Shape= contains only =area=.
+=struct Shape= has no parenthesis before its brace.
+=struct Shape= has no semicolon after the closing brace.
+=c-guess-basic-syntax= reads that closing brace as =class-close=.
+A top-level struct after =struct Shape= moves by 2 spaces.
+The header moves by 2 spaces.
+The field moves by 2 spaces.
+The closing brace moves by 2 spaces.
+=c-guess-basic-syntax= reports =topmost-intro-cont= on that header.
+The anchor line is =struct Shape {=.
+The next top-level struct stays at column 0.
+=struct Shape= with only =area @0 :Float64;= gives the same columns.
+A leading =union= block gives the same columns.
+The anchor line for that block is =union {=.
+A =union= inside =struct Point= leaves the next struct at column 0.
+=struct After= in that buffer has no parenthesis before its brace.
+=struct Later= then moves by 2 spaces.
+The sample header is =struct Point $doc("a 2D point")=.
+The parenthesis in =$doc("a 2D point")= makes the closing brace =defun-close=.
+You move that =union= into =struct Point= and keep =struct Shape= last.
+=indent-region= leaves the edited buffer unchanged.
 A semicolon after the closing brace leaves the next struct at column 0.
-=struct Point $doc("a 2D point")= has a parenthesis before its brace, so the next declaration stays at column 0.
-Put the =union= inside =struct Point=.
-=struct Shape= stays last.
-=indent-region= keeps the buffer text.
-A field written as =name :group {= follows C syntax.
-That form puts =point= at column 0 and indents the next top-level struct.
+A field written as =name :group {= places =point :group {= at column 0.
+The next top-level struct moves by 2 spaces, header and body.
 
 #+BEGIN_SRC sh
 emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
@@ -111,48 +122,176 @@ emacs -Q --batch -L . -l capnp2-mode.el \
 #+END_SRC
 
 The group command exits 0 when the indented text matches that string.
-The next command checks the struct cases above.
-Checked on GNU Emacs 29.3.
+You run these commands on GNU Emacs 29.3.
+The next command checks each case above.
 
 #+BEGIN_SRC sh
-lisp=$(cat <<'EOF'
-(progn
-  (defun capnp2-doc-indent (text)
-    (with-temp-buffer
-      (insert text)
-      (capnp2-mode)
-      (indent-region (point-min) (point-max))
-      (buffer-string)))
-  (unless (equal (capnp2-doc-indent "struct Shape {\n  area @0 :Float64;\n}\n\nstruct After {\n  z @0 :Float64;\n}\n\nstruct Later {\n  w @0 :Float64;\n}\n")
-                 "struct Shape {\n  area @0 :Float64;\n}\n\n  struct After {\n    z @0 :Float64;\n  }\n\nstruct Later {\n  w @0 :Float64;\n}\n")
-    (kill-emacs 1))
-  (unless (equal (capnp2-doc-indent "struct Point $doc(\"a 2D point\") {\n  x @0 :Float64;\n}\n\nstruct Shape {\n  area @0 :Float64;\n}\n")
-                 "struct Point $doc(\"a 2D point\") {\n  x @0 :Float64;\n}\n\nstruct Shape {\n  area @0 :Float64;\n}\n")
-    (kill-emacs 1))
-  (unless (equal (capnp2-doc-indent "struct Shape {\n  area @0 :Float64;\n};\n\nstruct After {\n  z @0 :Float64;\n}\n")
-                 "struct Shape {\n  area @0 :Float64;\n};\n\nstruct After {\n  z @0 :Float64;\n}\n")
-    (kill-emacs 1))
-  (let ((text "struct Point $doc(\"a 2D point\") {\n  x @0 :Float64;\n  union {\n    circle @1 :Float64;\n    square @2 :Float64;\n  }\n}\n\nstruct Shape {\n  area @0 :Float64;\n}\n"))
-    (unless (equal (capnp2-doc-indent text) text)
-      (kill-emacs 1)))
-  (with-temp-buffer
-    (insert-file-contents "examples/point.capnp2")
-    (goto-char (point-max))
-    (insert "\nstruct After {\n  z @0 :Float64;\n}\n\nstruct Later {\n  w @0 :Float64;\n}\n")
-    (capnp2-mode)
-    (indent-region (point-min) (point-max))
-    (goto-char (point-max))
-    (search-backward "struct Later")
-    (beginning-of-line)
-    (unless (looking-at "struct Later {") (kill-emacs 1))
-    (search-backward "struct After")
-    (beginning-of-line)
-    (unless (looking-at "  struct After {") (kill-emacs 1))
-    (forward-line 1)
-    (unless (looking-at "    z @0 :Float64;") (kill-emacs 1))))
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+
+run_one() {
+  name=$1
+  emacs -Q --batch -L . -l capnp2-mode.el "$d/$name.capnp2" \
+    --eval '(indent-region (point-min) (point-max))' \
+    --eval "(write-region nil nil \"$d/$name.out\" nil 0)"
+  diff -u "$d/$name.expected" "$d/$name.out"
+}
+
+cat > "$d/shape-union.capnp2" << 'EOF'
+struct Shape {
+  area @0 :Float64;
+  union {
+    circle @1 :Float64;
+    square @2 :Float64;
+  }
+}
+
+struct After {
+  z @0 :Float64;
+}
+
+struct Later {
+  w @0 :Float64;
+}
 EOF
-)
-emacs -Q --batch -L . -l capnp2-mode.el --eval "$lisp"
+cat > "$d/shape-union.expected" << 'EOF'
+struct Shape {
+  area @0 :Float64;
+  union {
+    circle @1 :Float64;
+    square @2 :Float64;
+  }
+}
+
+  struct After {
+    z @0 :Float64;
+  }
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+
+cat > "$d/shape-area.capnp2" << 'EOF'
+struct Shape {
+  area @0 :Float64;
+}
+
+struct After {
+  z @0 :Float64;
+}
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+cat > "$d/shape-area.expected" << 'EOF'
+struct Shape {
+  area @0 :Float64;
+}
+
+  struct After {
+    z @0 :Float64;
+  }
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+
+cat > "$d/bare-union.capnp2" << 'EOF'
+union {
+  circle @1 :Float64;
+  square @2 :Float64;
+}
+
+struct After {
+  z @0 :Float64;
+}
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+cat > "$d/bare-union.expected" << 'EOF'
+union {
+  circle @1 :Float64;
+  square @2 :Float64;
+}
+
+  struct After {
+    z @0 :Float64;
+  }
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+
+cat > "$d/point-union.capnp2" << 'EOF'
+struct Point $doc("a 2D point") {
+  x @0 :Float64;
+  y @1 :Float64;
+  union {
+    circle @1 :Float64;
+    square @2 :Float64;
+  }
+}
+
+struct After {
+  z @0 :Float64;
+}
+
+struct Later {
+  w @0 :Float64;
+}
+EOF
+cat > "$d/point-union.expected" << 'EOF'
+struct Point $doc("a 2D point") {
+  x @0 :Float64;
+  y @1 :Float64;
+  union {
+    circle @1 :Float64;
+    square @2 :Float64;
+  }
+}
+
+struct After {
+  z @0 :Float64;
+}
+
+  struct Later {
+    w @0 :Float64;
+  }
+EOF
+
+cat > "$d/shape-semi.capnp2" << 'EOF'
+struct Shape {
+  area @0 :Float64;
+};
+
+struct After {
+  z @0 :Float64;
+}
+EOF
+cp "$d/shape-semi.capnp2" "$d/shape-semi.expected"
+
+cp examples/point.capnp2 "$d/file-plus.capnp2"
+printf '\nstruct After {\n  z @0 :Float64;\n}\n\nstruct Later {\n  w @0 :Float64;\n}\n' >> "$d/file-plus.capnp2"
+{
+  cat examples/point.capnp2
+  printf '\n  struct After {\n    z @0 :Float64;\n  }\n\nstruct Later {\n  w @0 :Float64;\n}\n'
+} > "$d/file-plus.expected"
+
+run_one shape-union
+run_one shape-area
+run_one bare-union
+run_one point-union
+run_one shape-semi
+run_one file-plus
+
+emacs -Q --batch -L . -l capnp2-mode.el \
+  --eval '(with-temp-buffer (insert-file-contents "examples/point.capnp2") (goto-char (point-min)) (search-forward "y @1 :Float64;\n}") (replace-match "y @1 :Float64;\n  union {\n    circle @1 :Float64;\n    square @2 :Float64;\n  }\n}" nil t) (search-forward "  area @0 :Float64;\n  union {\n    circle @1 :Float64;\n    square @2 :Float64;\n  }\n}") (replace-match "  area @0 :Float64;\n}" nil t) (let ((original (buffer-string))) (capnp2-mode) (indent-region (point-min) (point-max)) (unless (equal (buffer-string) original) (kill-emacs 1))))'
 #+END_SRC
 
 * Font lock replaces the C rules
@@ -161,5 +300,5 @@ emacs -Q --batch -L . -l capnp2-mode.el --eval "$lisp"
 :END:
 
 =capnp2-mode= sets =font-lock-defaults= to =capnp2-font-lock-keywords=.
-C keyword highlighting does not remain in the buffer.
+The buffer shows =capnp2-font-lock-keywords= in place of the C keyword rules.
 The 10 rules, in order, are in the [[file:reference.org::#font-lock][reference]].
