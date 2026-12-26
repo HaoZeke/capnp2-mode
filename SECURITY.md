@@ -54,6 +54,7 @@ After `c-mode` loads, `before-hack-local-variables-hook` is `(c-before-hack-hook
 `c-before-hack-hook` applies `c-file-style` when that entry is present.
 A visited `.capnp2` file with a `#` list that sets `tab-width` to 7 stays in `capnp2-mode` with `tab-width` 7.
 A visited `.capnp2` file with a `#` list that sets `c-file-style` to `"k&r"` stays in `capnp2-mode`, with `c-indentation-style` `k&r` and `c-basic-offset` 5.
+A visited `.capnp2` file with a `#` list that sets `mode` to `text` and `tab-width` to 9 visits in `text-mode` with `tab-width` 9.
 
 When `c-mode-hook` runs, the buffer already has these values:
 
