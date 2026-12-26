@@ -181,17 +181,17 @@ Three Emacs files highlight this language.
 
 - This file, ~capnp2-mode.el~, derives from ~c-mode~, associates ~*.capnp2~, and adds the number, float, constant, annotation, and identifier rules above.
 - ~capnproto/capnproto~ ~highlighting/emacs/capnp-mode.el~ on branch ~v2~ derives from ~prog-mode~, associates ~*.capnp~, and fontifies the shared keyword list, the shared builtin list, and ~@\\w+~. That is the file the MELPA recipe ~capnp-mode~ installs.
-- ~popham/capnp-mode~ ~capnp-mode.el~ is a cc-mode language derived from ~idl-mode~. Its primitive types stop at ~UInt64~ and do not list ~Float32~, ~Float64~, ~AnyPointer~, ~AnyStruct~, ~Capability~, or ~List~. Its constants are ~true~, ~false~, and ~void~.
+- ~popham/capnp-mode~ ~capnp-mode.el~ is a cc-mode language derived from ~idl-mode~. Its primitive types include ~List~, and the integer names stop at ~UInt64~. They do not list ~Float32~, ~Float64~, ~AnyPointer~, ~AnyStruct~, or ~Capability~. Its constants are ~true~, ~false~, and ~void~.
 
 * Source files
 
 - Mode under discussion: [[file:../capnp2-mode.el][capnp2-mode.el]]
 - Face fixture and ERT: [[file:../test/highlight-sample.capnp2][test/highlight-sample.capnp2]], [[file:../test/capnp2-highlight-test.el][test/capnp2-highlight-test.el]]
 - Security notes: [[file:../SECURITY.md][SECURITY.md]]
-- Compiler lexer, nesting limit 64: https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/c++/src/capnp/compiler/lexer.c++
-- Compiler parser keywords: https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/c++/src/capnp/compiler/parser.c++
-- Literal names: https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/c++/src/capnp/compiler/node-translator.c++
-- Printed builtin type names, including ~AnyList~: https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/c++/src/capnp/compiler/capnpc-capnp.c++
+- Compiler lexer, nesting limit 64: [[https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/c++/src/capnp/compiler/lexer.c++]]
+- Compiler parser keywords: [[https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/c++/src/capnp/compiler/parser.c++]]
+- Literal names: [[https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/c++/src/capnp/compiler/node-translator.c++]]
+- Printed builtin type names, including ~AnyList~: [[https://github.com/capnproto/capnproto/blob/a375659ea6f8edb55e077b85b3aa0e94dfa573b8/c++/src/capnp/compiler/capnpc-capnp.c++]]
 - Docs lexer that lists ~bulk~ and ~realtime~: https://github.com/capnproto/capnproto/blob/v2/doc/_plugins/capnp_lexer.py
 - Upstream Emacs mode on the ~v2~ branch: https://github.com/capnproto/capnproto/blob/v2/highlighting/emacs/capnp-mode.el
 - MELPA recipe for that upstream file: https://github.com/melpa/melpa/blob/master/recipes/capnp-mode

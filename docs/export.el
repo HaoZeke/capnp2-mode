@@ -8,6 +8,8 @@
 ;;
 ;; from the repository root. It writes docs/parity.html next to the org
 ;; file, and it writes the other org pages under site/.
+;; Non-org file links are copied into site/ at the same relative path.
+;; The site copy of SECURITY.md points at docs/parity.html.
 
 ;;; Code:
 
@@ -29,6 +31,20 @@
 (setq default-directory
       (expand-file-name
        ".." (file-name-directory (or load-file-name buffer-file-name))))
+
+(defun capnp2-docs-file-link-targets (org-file)
+  "Return absolute regular files named by file: links in ORG-FILE."
+  (let (targets)
+    (with-temp-buffer
+      (insert-file-contents org-file)
+      (goto-char (point-min))
+      (while (re-search-forward "\\[\\[file:\\([^][\n]+\\)\\]" nil t)
+        (let* ((raw (match-string 1))
+               (path (car (split-string raw "::")))
+               (src (expand-file-name path (file-name-directory org-file))))
+          (when (file-regular-p src)
+            (push src targets)))))
+    (nreverse targets)))
 
 (let ((parity (expand-file-name "docs/parity.org" default-directory)))
   (unless (file-exists-p parity)
@@ -63,7 +79,23 @@
       (when (file-regular-p file)
         (copy-file file
                    (expand-file-name (file-name-nondirectory file) dest)
-                   t)))))
+                   t))))
+  (dolist (org orgs)
+    (dolist (src (capnp2-docs-file-link-targets org))
+      (let ((rel (file-relative-name src root)))
+        (when (and (not (string-prefix-p ".." rel))
+                   (not (file-name-absolute-p rel))
+                   (not (string-match-p "\\.org\\'" rel)))
+          (let ((dest (expand-file-name rel site)))
+            (make-directory (file-name-directory dest) t)
+            (copy-file src dest t))))))
+  (let ((security (expand-file-name "SECURITY.md" site)))
+    (with-temp-buffer
+      (insert-file-contents security)
+      (goto-char (point-min))
+      (while (search-forward "[docs/parity.org](docs/parity.org)" nil t)
+        (replace-match "[docs/parity.html](docs/parity.html)" t t))
+      (write-region (point-min) (point-max) security nil 'silent))))
 
 (provide 'export)
 ;;; export.el ends here
