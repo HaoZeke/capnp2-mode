@@ -54,3 +54,9 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+
+# Byte-compilation from `make byte-compile`
+*.elc
+
+# HTML written by docs/export.el
+docs/*.html
