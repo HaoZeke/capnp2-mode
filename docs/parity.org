@@ -173,7 +173,7 @@ The sample contains ~annotation note(struct, field)~ and ~annotation baz(*)~. No
 - Indentation calls ~c-indent-line~.
 - ~capnp2-mode-hook~ runs after the mode body.
 
-The mode does not define imenu, completion, or a flymake backend, and it does not set up tree-sitter. ~font-lock-defaults~ replaces the C font-lock rules for this buffer.
+~c-mode~ sets ~imenu-generic-expression~ to ~cc-imenu-c-generic-expression~ and adds ~flymake-cc~ to the buffer-local ~flymake-diagnostic-functions~. This mode leaves both in place. ~completion-at-point-functions~ stays at its default value ~tags-completion-at-point-function~. The mode does not set up tree-sitter. ~font-lock-defaults~ replaces the C font-lock rules for this buffer.
 
 * Other Emacs highlighters
 

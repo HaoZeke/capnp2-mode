@@ -22,6 +22,11 @@ A name ending in `.capnp` does not match that regexp.
 The mode body sets the 4 buffer-local values with `setq-local`.
 A search of `capnp2-mode.el` for `call-process` returns an empty result.
 The same search for `start-process`, `make-process`, and `shell-command` returns an empty result.
+`c-mode` adds `flymake-cc` to the buffer-local `flymake-diagnostic-functions`.
+`flymake-cc` calls `make-process` when flymake runs that function.
+The process reads the buffer text on standard input.
+`flymake-cc-command` defaults to `flymake-cc-use-special-make-target`.
+That function returns `make`, `check-syntax`, and `CHK_SOURCES=-x c -c -` when `make` is on `exec-path` and the major mode is not derived from `c++-mode`.
 The `capnp` executable is a program you run yourself.
 An `embed` path stays text in the buffer.
 The schema text stays data while Emacs evaluates the mode.
