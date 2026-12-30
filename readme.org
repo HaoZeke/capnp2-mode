@@ -6,70 +6,85 @@
 :CUSTOM_ID: capnp2-mode
 :END:
 
-=capnp2-mode= is a GNU Emacs major mode for Cap'n Proto schema files.
-Version 0.0.2 requires Emacs 24.3.
-The mode command is =capnp2-mode=, and the source file is =capnp2-mode.el=.
-=capnp2-mode= is derived from =c-mode=.
+=capnp2-mode= is a GNU Emacs major mode for [[https://capnproto.org][Cap'n Proto]] schema files.
+Version 0.1.0 needs Emacs 28.1 or later and no other package.
+It derives from =prog-mode= and follows the lexer and parser of Cap'n Proto 1.4.0.
 
-The mode highlights 16 keywords, 20 built-in type names, the literals =true=, =false=, and =inf=, numbers, file ids that match =@0x...=, =#= comments, and =$Name(...)= annotations.
-It indents with =c-indent-line=.
-It does not compile a schema, encode a message, or send an RPC call.
+- Highlighting by grammar position: =struct= is a keyword in =struct Foo {= and a field name in =struct @0 :Text;=.
+- Indentation in the style of the 21 Cap'n Proto 1.4.0 schemas, which keep 99.8% of their non-blank lines after =indent-region=.
+- imenu, =which-function-mode=, and =beginning-of-defun= over nested declarations.
+- =xref-find-definitions= and completion through imports and =using= aliases.
+- With the =capnp= tool installed: a Flymake backend and =capnp2-compile=.
+- Commands that insert a new file id or the next free ordinal.
 
+Visiting a =.capnp= or =.capnp2= file selects the mode.
 This package is not on MELPA.
-MELPA distributes a different package, =capnp-mode=, from =highlighting/emacs/capnp-mode.el= in =capnproto/capnproto=.
-The MELPA recipe is [[https://github.com/melpa/melpa/blob/master/recipes/capnp-mode][recipes/capnp-mode]].
-There is no MELPA recipe named =capnp2-mode=.
-You install this package from [[https://github.com/HaoZeke/capnp2-mode][HaoZeke/capnp2-mode]].
 
 * Install
 :PROPERTIES:
 :CUSTOM_ID: install
 :END:
 
-Clone the repository and put it on =load-path=.
-From Emacs 24.3 upward:
+On Emacs 29 and later:
 
 #+BEGIN_SRC emacs-lisp
-(add-to-list 'load-path "~/src/capnp2-mode")
-(require 'capnp2-mode)
+(package-vc-install "https://github.com/HaoZeke/capnp2-mode")
 #+END_SRC
 
-On Emacs 29, =use-package= and =package-vc-install= are included.
-The steps, and the command that loads this checkout, are in [[file:docs/install.org][Install]].
+On Emacs 28, clone the repository and run =M-x package-install-file= on =capnp2-mode.el=.
+[[file:docs/install.org][Install]] has the other ways, and a command that checks the autoloads.
 
-* One schema
+* Configuration
 :PROPERTIES:
-:CUSTOM_ID: one-schema
+:CUSTOM_ID: configuration
 :END:
 
-=examples/point.capnp2= is a schema for one =Point= message, plus 2 interfaces and one =union=.
-Loading =capnp2-mode.el= adds ="\\.capnp2\\'"= to =auto-mode-alist=, so a visit of that file selects =capnp2-mode=.
-
-From the repository root, this command fontifies the file and prints the face of the first =struct=.
-That occurrence is the annotation target in =annotation doc(struct, field)=, and the face is =font-lock-keyword-face=.
-
-#+BEGIN_SRC sh
-out=$(emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
-  --eval '(progn (font-lock-ensure) (goto-char (point-min)) (search-forward "struct") (goto-char (match-beginning 0)) (princ (format "%s\n" (get-text-property (point) (quote face)))))')
-test "$out" = "font-lock-keyword-face"
+#+BEGIN_SRC emacs-lisp
+(setq capnp2-indent-offset 2)          ; columns per block level
+(setq capnp2-indent-list-offset nil)   ; nil: 4 columns inside a ( or [ that ends its line
+(setq capnp2-import-path '("~/src/schemas" "/usr/local/include"))
 #+END_SRC
 
-The [[file:docs/tutorial.org][tutorial]] reads faces from that file.
-This package does not encode =Point=.
+Workerd configuration files indent values by 2 columns; set =capnp2-indent-list-offset= to 2 for them.
+Every option is in the =capnp2= customization group and in [[file:docs/reference.org][Reference]].
+
+| Key       | Command                      |
+|-----------+------------------------------|
+| =C-c C-c= | =capnp2-compile=             |
+| =C-c C-i= | =capnp2-insert-file-id=      |
+| =C-c C-o= | =capnp2-insert-next-ordinal= |
+
+* Compared with capnp-mode
+:PROPERTIES:
+:CUSTOM_ID: capnp-mode
+:END:
+
+MELPA builds =capnp-mode= from =highlighting/emacs/capnp-mode.el= on the =v2= branch of [[https://github.com/capnproto/capnproto][capnproto/capnproto]].
+The table compares the MELPA build 20260106.2017.
+Both packages register =.capnp=; the one loaded last wins.
+
+| Feature                                  | capnp-mode 20260106.2017 | capnp2-mode 0.1.0   |
+|------------------------------------------+--------------------------+---------------------|
+| Keywords and built-in types              | everywhere, by word      | by grammar position |
+| Declared names, fields, methods, numbers | no                       | yes                 |
+| Indentation                              | Emacs default            | yes                 |
+| imenu, defun motion, which-function      | no                       | yes                 |
+| xref and completion                      | no                       | yes                 |
+| Flymake and compile with =capnp=         | no                       | yes                 |
+| File id and ordinal commands             | no                       | yes                 |
+
+[[file:docs/comparison.org][Comparison]] has the details and the measurements.
 
 * Pages
 :PROPERTIES:
 :CUSTOM_ID: pages
 :END:
 
-- [[file:docs/index.org][Documentation index]]
 - [[file:docs/install.org][Install]]
-- [[file:docs/tutorial.org][Tutorial]]
 - [[file:docs/usage.org][Usage]]
-- [[file:docs/codegen.org][Schemas for code generation]]
-- [[file:docs/rpc.org][Interface definitions]]
 - [[file:docs/reference.org][Reference]]
-- [[file:docs/parity.org][Parity]]
+- [[file:docs/comparison.org][Comparison]]
+- [[file:CHANGELOG.md][Changelog]]
 - [[file:SECURITY.md][Security]]
 
 * Checks
@@ -77,18 +92,12 @@ This package does not encode =Point=.
 :CUSTOM_ID: checks
 :END:
 
-=make test= byte-compiles =capnp2-mode.el= and runs =test/capnp2-highlight-test.el= and =test/capnp2-mode-tests.el=.
-=make docs= writes =docs/parity.html= and exports the org pages to =site/=.
-=make check= runs the byte-compile, both ERT files, the prose check, the link checks, and the examples.
-The GitHub Actions workflow =.github/workflows/emacs.yml= runs =make check= on Ubuntu 24.04.
+=make test= byte-compiles =capnp2-mode.el= with warnings as errors and runs every =test/*-test.el=.
+=make lint= runs checkdoc and package-lint.
+=make check= also exports the docs and runs the commands in them.
 
 #+BEGIN_SRC sh
 make test
-#+END_SRC
-
-#+BEGIN_SRC sh
-make docs
-python3 docs/check-links.py .
 #+END_SRC
 
 * License
@@ -96,4 +105,4 @@ python3 docs/check-links.py .
 :CUSTOM_ID: license
 :END:
 
-MIT. See [[file:LICENSE][LICENSE]] and the [[https://github.com/HaoZeke/capnp2-mode/blob/main/LICENSE][copy on GitHub]].
+MIT, in [[file:LICENSE][LICENSE]].

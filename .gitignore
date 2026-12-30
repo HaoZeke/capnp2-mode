@@ -61,3 +61,6 @@ $RECYCLE.BIN/
 # HTML written by docs/export.el
 docs/*.html
 /site/
+
+# package-lint installed by `make lint`
+/.elpa/

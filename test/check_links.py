@@ -1,36 +1,23 @@
 #!/usr/bin/env python3
-"""Check relative links in the parity and security notes."""
+"""Check relative links in the markdown files."""
 
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+FILES = ["SECURITY.md", "CHANGELOG.md"]
 
 
 def main() -> int:
     errors = []
-    security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
-    for url in re.findall(r"\[[^\]]*\]\(([^)]+)\)", security):
-        if url.startswith("http://") or url.startswith("https://"):
-            continue
-        target = (ROOT / url).resolve()
-        if not target.exists():
-            errors.append(f"SECURITY.md -> {url}")
-    parity = (ROOT / "docs" / "parity.org").read_text(encoding="utf-8")
-    for url in re.findall(r"\[\[file:([^\]#]+)", parity):
-        target = (ROOT / "docs" / url).resolve()
-        if not target.exists():
-            errors.append(f"docs/parity.org -> {url}")
-    html = ROOT / "docs" / "parity.html"
-    if not html.exists():
-        errors.append("docs/parity.html is missing; run emacs -Q --batch -l docs/export.el")
-    else:
-        page = html.read_text(encoding="utf-8")
-        if "AnyList" not in page:
-            errors.append("docs/parity.html does not mention AnyList")
-        if 'href="../SECURITY.md"' not in page and "SECURITY.md" not in page:
-            errors.append("docs/parity.html does not link SECURITY.md")
+    for name in FILES:
+        text = (ROOT / name).read_text(encoding="utf-8")
+        for url in re.findall(r"\[[^\]]*\]\(([^)]+)\)", text):
+            if url.startswith(("http://", "https://")):
+                continue
+            if not (ROOT / url.split("#")[0]).exists():
+                errors.append(f"{name} -> {url}")
     if errors:
         print("\n".join(errors))
         return 1

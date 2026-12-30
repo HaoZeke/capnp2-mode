@@ -67,15 +67,13 @@ def plain_url_errors(path, text):
 
 def html_pages(root):
     site = os.path.join(root, "site")
-    parity = os.path.join(root, "docs", "parity.html")
-    if not os.path.isdir(site) or not os.path.isfile(parity):
+    if not os.path.isdir(site):
         return None
     found = []
     for dirpath, _dirnames, filenames in os.walk(site):
         for name in filenames:
             if name.endswith(".html"):
                 found.append(os.path.join(dirpath, name))
-    found.append(parity)
     return found
 
 
@@ -89,7 +87,7 @@ def page_ids(path, cache):
 def check_export(root, urls):
     pages = html_pages(root)
     if pages is None:
-        return ["missing site/ or docs/parity.html; run make docs"], 0
+        return ["missing site/; run make docs"], 0
     errors = []
     ids = {}
     for path in pages:

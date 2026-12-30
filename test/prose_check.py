@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Reject banned prose in the readme, the parity notes, and the security notes."""
+"""Reject banned prose in the readme, the docs, the changelog and the security notes."""
 
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-FILES = [ROOT / "SECURITY.md", ROOT / "readme.org", *sorted((ROOT / "docs").glob("*.org"))]
+FILES = [ROOT / "SECURITY.md", ROOT / "CHANGELOG.md", ROOT / "readme.org", *sorted((ROOT / "docs").glob("*.org"))]
 BANNED = re.compile(r"\b(simply|easy|easily|quickly)\b", re.IGNORECASE)
 DASHES = ("\u2014", "\u2013")
 

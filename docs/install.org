@@ -1,121 +1,76 @@
 #+TITLE: Install capnp2-mode
 #+OPTIONS: toc:t num:nil author:nil date:nil
 
-* Install
+* Requirements
 :PROPERTIES:
-:CUSTOM_ID: install
+:CUSTOM_ID: requirements
 :END:
 
-You install =capnp2-mode= from this repository.
-MELPA does not distribute it.
-See [[file:../readme.org][readme.org]] and the [[file:index.org][index]].
+=capnp2-mode= 0.1.0 needs Emacs 28.1 or later.
+CI runs the tests on Emacs 28.1, 28.2, 29.4, 30.2, 31.1 and the development snapshot.
+It needs no other package.
+The =capnp= program is optional: only =capnp2-compile=, the Flymake backend and =C-u C-c C-i= use it.
 
-* Manual load-path
-:PROPERTIES:
-:CUSTOM_ID: manual
-:END:
-
-=Package-Requires= is =((emacs "24.3"))=.
-On Emacs 24.3 and later, clone the repository and load the file:
-
-#+BEGIN_SRC emacs-lisp
-(add-to-list 'load-path "~/src/capnp2-mode")
-(autoload 'capnp2-mode "capnp2-mode" "Major mode for Cap'n Proto schema files." t)
-(require 'capnp2-mode)
-#+END_SRC
-
-The form above is what you put in your init file.
-This checkout loads with the command below.
-It prints =t= when =capnp2-mode= is a command.
-
-#+BEGIN_SRC sh
-out=$(emacs -Q --batch -L . \
-  --eval '(add-to-list (quote load-path) ".")' \
-  --eval '(require (quote capnp2-mode))' \
-  --eval '(princ (format "%s\n" (commandp (quote capnp2-mode))))')
-test "$out" = "t"
-#+END_SRC
-
-The header comment in =capnp2-mode.el= shows an =autoload= for =*.capnp=.
-The form that runs is the =add-to-list= at the bottom of the file, and that form registers =*.capnp2= only.
-[[file:usage.org::#file-names][Usage]] shows both cases.
-
-* use-package on Emacs 29
-:PROPERTIES:
-:CUSTOM_ID: use-package
-:END:
-
-Emacs 29 includes =use-package=.
-=:vc= is not defined in Emacs 29.3, so you point =:load-path= at a clone:
-
-#+BEGIN_SRC emacs-lisp
-(use-package capnp2-mode
-  :load-path "~/src/capnp2-mode")
-#+END_SRC
-
-From this repository, on Emacs 29, the =:load-path= value is the absolute path of the checkout.
-A relative =.= does not lead =use-package= to the file in batch mode.
-
-#+BEGIN_SRC sh
-out=$(emacs -Q --batch \
-  --eval '(require (quote use-package))' \
-  --eval "(use-package capnp2-mode :load-path \"$(pwd)\")" \
-  --eval '(princ (format "%s\n" (commandp (quote capnp2-mode))))')
-test "$out" = "t"
-#+END_SRC
-
-* package-vc-install on Emacs 29
+* package-vc-install
 :PROPERTIES:
 :CUSTOM_ID: package-vc
 :END:
 
-Emacs 29 also includes =package-vc-install=.
-The package specification uses =:url=.
-The Info node is Fetching Package Sources.
-In the Emacs 29.3 Info manual that node is section 49.5.
-The specification below is the manual's form, with this repository's name and URL.
+On Emacs 29 and later:
 
 #+BEGIN_SRC emacs-lisp
-(package-vc-install
- '(capnp2-mode :url "https://github.com/HaoZeke/capnp2-mode"))
+(package-vc-install "https://github.com/HaoZeke/capnp2-mode")
 #+END_SRC
 
-That command clones the GitHub repository into your Emacs package directory.
-=capnp2-mode.el= has no autoload cookie.
-The generated autoloads register the prefix =capnp2-=.
-The command stays undefined until the init file loads the library.
-=package-initialize= adds the package directory to =load-path=.
-=(commandp 'capnp2-mode)= returns nil, and a =*.capnp2= file stays in =fundamental-mode=.
-The init file loads the library, including on a later Emacs start:
+On Emacs 30 and later, =use-package= can do the same:
 
 #+BEGIN_SRC emacs-lisp
+(use-package capnp2-mode
+  :vc (:url "https://github.com/HaoZeke/capnp2-mode"))
+#+END_SRC
+
+* package-install-file
+:PROPERTIES:
+:CUSTOM_ID: package-install-file
+:END:
+
+On any supported Emacs, clone the repository and run =M-x package-install-file= on =capnp2-mode.el=.
+package.el reads the autoload cookies, so visiting a =.capnp= file selects the mode in later sessions without a =require=.
+
+This command installs the checkout into a temporary package directory, starts a new Emacs that only runs =package-initialize=, and visits the example schema:
+
+#+BEGIN_SRC sh
+dir=$(mktemp -d)
+emacs -Q --batch --eval "(progn (setq package-user-dir \"$dir\") (package-initialize) (package-install-file \"$PWD/capnp2-mode.el\"))"
+out=$(emacs -Q --batch --eval "(progn (setq package-user-dir \"$dir\") (package-initialize) (find-file \"examples/point.capnp\") (princ major-mode))")
+rm -rf "$dir"
+test "$out" = "capnp2-mode"
+#+END_SRC
+
+* load-path
+:PROPERTIES:
+:CUSTOM_ID: load-path
+:END:
+
+Without package.el, put the checkout on =load-path= and load the file:
+
+#+BEGIN_SRC emacs-lisp
+(add-to-list 'load-path "~/src/capnp2-mode")
 (require 'capnp2-mode)
 #+END_SRC
 
-#+BEGIN_SRC sh
-before=$(emacs -Q --batch -L . \
-  --eval '(princ (format "%s\n" (commandp (quote capnp2-mode))))')
-after=$(emacs -Q --batch -L . \
-  --eval '(require (quote capnp2-mode))' \
-  --eval '(princ (format "%s\n" (commandp (quote capnp2-mode))))')
-test "$before" = "nil"
-test "$after" = "t"
-#+END_SRC
+Loading the file adds =.capnp= and =.capnp2= to =auto-mode-alist=.
 
-The tutorial shell block loads this checkout with =-L .=.
-You run =package-vc-install= once.
-On a later Emacs start the init file keeps the =require= above.
-A second call asks =Overwrite previous checkout for package `capnp2-mode'?=.
-If you answer no, Emacs signals =There already exists a checkout for capnp2-mode=.
-
-* MELPA distributes capnp-mode
+* capnp-mode
 :PROPERTIES:
-:CUSTOM_ID: melpa
+:CUSTOM_ID: capnp-mode
 :END:
 
-Do not install =capnp2-mode= from MELPA.
-MELPA builds =capnp-mode= from =capnproto/capnproto=, file =highlighting/emacs/capnp-mode.el=.
-The recipe names no branch.
-On 2026-12-26 the default branch of that repository is =v2=.
-[[file:parity.org][Parity]] compares the 2 modes.
-The recipe file is [[https://github.com/melpa/melpa/blob/master/recipes/capnp-mode][recipes/capnp-mode]].
+If =capnp-mode= from MELPA is also installed, both packages add =.capnp= to =auto-mode-alist=, and the entry added last wins.
+To choose =capnp2-mode= in any case:
+
+#+BEGIN_SRC emacs-lisp
+(add-to-list 'auto-mode-alist '("\\.capnp\\'" . capnp2-mode))
+#+END_SRC
+
+Run that form after both packages are loaded, for example in =after-init-hook=.

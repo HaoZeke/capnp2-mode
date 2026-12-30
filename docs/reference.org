@@ -1,147 +1,68 @@
-#+TITLE: Reference
+#+TITLE: capnp2-mode reference
 #+OPTIONS: toc:t num:nil author:nil date:nil
 
-* Reference
+* Commands
 :PROPERTIES:
-:CUSTOM_ID: reference
+:CUSTOM_ID: commands
 :END:
 
-These are the symbols in =capnp2-mode.el= at version 0.0.2.
-The lists below are the values in that file.
-Back to the [[file:index.org][index]].
+| Key       | Command                      | Action                                                           |
+|-----------+------------------------------+------------------------------------------------------------------|
+|           | =capnp2-mode=                | Major mode for =.capnp= and =.capnp2= files                      |
+| =C-c C-c= | =capnp2-compile=             | Run =capnp compile= on the file in a compilation buffer          |
+| =C-c C-i= | =capnp2-insert-file-id=      | Insert a new =@0x...= id; with =C-u=, from =capnp id=            |
+| =C-c C-o= | =capnp2-insert-next-ordinal= | Insert =@N=, the next free ordinal of the enclosing scope        |
 
-* capnp2-mode
+The mode also sets the standard hooks for =TAB=, =M-;=, =M-q=, =C-M-a=, =C-M-e=, =M-.=, =C-M-i=, imenu, =which-function-mode= and Flymake.
+
+* Options
 :PROPERTIES:
-:CUSTOM_ID: capnp2-mode
+:CUSTOM_ID: options
 :END:
 
-=capnp2-mode= is a major mode derived from =c-mode=.
-=define-derived-mode= passes the name =Cap'n Proto=.
-On GNU Emacs 29.3, during =capnp2-mode-hook=, =mode-name= is =Cap'n Proto=.
-=c-mode= then runs =c-update-modeline= from its after-hook.
-On that Emacs, =electric-indent-mode= is on, so =c-electric-flag= is =t=.
-=c-block-comment-flag= is =t=.
-=c-update-modeline= appends =/*l=.
-After =capnp2-mode= returns, =mode-name= is =Cap'n Proto/*l=.
-With =electric-indent-mode= off, =c-electric-flag= is nil and =mode-name= is =Cap'n Proto/*=.
-The docstring is "Major mode for editing Cap'n Proto schema files."
-=:syntax-table= is =capnp2-mode-syntax-table=.
-The body sets:
+All options are in the =capnp2= customization group.
 
-| Variable | Value |
-|----------|-------|
-| =font-lock-defaults= | =((capnp2-font-lock-keywords))= |
-| =comment-start= | ="# "= |
-| =comment-end= | =""= |
-| =indent-line-function= | =c-indent-line= |
-| =c-opt-cpp-prefix= | ="a\\`"= |
-| =c-anchored-cpp-prefix= | ="a\\`"= |
-| =c-opt-cpp-start= | ="a\\`"= |
+| Option                         | Default                               | Meaning                                                                 |
+|--------------------------------+---------------------------------------+-------------------------------------------------------------------------|
+| =capnp2-indent-offset=         | =2=                                   | Columns per block level                                                 |
+| =capnp2-indent-list-offset=    | =nil=                                 | Columns inside a =(= or =[= that ends its line; nil is twice the offset |
+| =capnp2-import-path=           | =("/usr/local/include" "/usr/include")= | Directories searched for imports that start with =/=                  |
+| =capnp2-program=               | ="capnp"=                             | The =capnp= program                                                     |
+| =capnp2-compile-command=       | =nil=                                 | Command prefix for =capnp2-compile=; nil checks the file only           |
+| =capnp2-imenu-include-members= | =nil=                                 | Also list fields, methods and enumerants in imenu                       |
 
-The regexp ="a\\`"= never matches, so CC Mode reads no =#= line as a preprocessor directive.
-=c-mode= has already scanned the whole buffer, even a narrowed one, with the C regexps and the C syntax table.
-The body sets =c-macro-cache=, =c-macro-cache-start-pos=, =c-macro-cache-syntactic=, and =c-macro-cache-no-comment= to nil with =setq-local=.
-When CC Mode defines =c-min-syn-tab-mkr= and =c-max-syn-tab-mkr=, the body detaches both markers and sets both variables to nil.
-Emacs 27.2 defines neither variable.
-Inside =with-silent-modifications= and on the widened buffer, it runs =c-state-cache-init= and rescans the whole buffer with =c-before-change= and =c-after-change=.
-The narrowing, the buffer text, and the modified flag stay as they were.
-The body then sets =c-in-after-change-fontification= to nil, the value it has after =c-common-init=.
+=capnp2-indent-offset=, =capnp2-indent-list-offset=, =capnp2-import-path= and =capnp2-imenu-include-members= are safe as file-local variables.
+=capnp2-import-path= is safe when it is a list of strings: its entries are read as local directory names, with file name handlers turned off.
+=capnp2-program= and =capnp2-compile-command= are not, because they name programs to run.
 
-The feature provided at the end of the file is =capnp2-mode=.
-=Package-Requires= is =((emacs "24.3"))=.
-=lexical-binding= is =t=.
-
-* Lists
+* Faces
 :PROPERTIES:
-:CUSTOM_ID: lists
+:CUSTOM_ID: faces
 :END:
 
-=capnp2-keywords= has 16 strings:
+Each face only inherits a standard face.
+Emacs 28 lacks =font-lock-number-face=, =font-lock-property-name-face= and =font-lock-operator-face=.
+There the faces that use them inherit =font-lock-constant-face=, =font-lock-variable-name-face= and =font-lock-keyword-face=.
 
-#+BEGIN_SRC emacs-lisp
-("struct" "enum" "interface" "union" "import"
- "using" "const" "annotation" "extends" "in"
- "of" "on" "as" "with" "from" "fixed")
-#+END_SRC
+| Face                            | Inherits                       | Used for                                                    |
+|---------------------------------+--------------------------------+-------------------------------------------------------------|
+| =capnp2-keyword-face=           | =font-lock-keyword-face=       | keywords in keyword position                                |
+| =capnp2-type-definition-face=   | =font-lock-type-face=          | names declared by =struct=, =enum= and =interface=          |
+| =capnp2-type-face=              | =font-lock-type-face=          | type references                                             |
+| =capnp2-builtin-type-face=      | =font-lock-builtin-face=       | =Void=, =Bool=, the number types, =Text=, =Data=, =List=, =AnyPointer=, =AnyStruct=, =AnyList=, =Capability= |
+| =capnp2-generic-parameter-face= | =font-lock-type-face=          | =T= in =struct Map(T)= and in =foo @0 [T]=                  |
+| =capnp2-alias-face=             | =font-lock-type-face=          | names declared by =using=                                   |
+| =capnp2-annotation-face=        | =font-lock-preprocessor-face=  | annotation declarations, =$foo= and =$Cxx.namespace=        |
+| =capnp2-annotation-target-face= | =font-lock-builtin-face=       | =struct=, =field=, =*= in =annotation foo(struct, field)=   |
+| =capnp2-field-face=             | =font-lock-property-name-face= | fields, named unions and groups, names set in struct values |
+| =capnp2-method-face=            | =font-lock-function-name-face= | method names                                                |
+| =capnp2-parameter-face=         | =font-lock-variable-name-face= | parameter and result names                                  |
+| =capnp2-enumerant-face=         | =font-lock-constant-face=      | enumerants                                                  |
+| =capnp2-constant-face=          | =font-lock-constant-face=      | names declared by =const=                                   |
+| =capnp2-literal-face=           | =font-lock-constant-face=      | =true=, =false=, =inf=, =nan=, =void=                       |
+| =capnp2-ordinal-face=           | =font-lock-number-face=        | =@3=                                                        |
+| =capnp2-id-face=                | =font-lock-constant-face=      | =@0x...= ids                                                |
+| =capnp2-number-face=            | =font-lock-number-face=        | decimal, octal, hex and float numbers                       |
+| =capnp2-operator-face=          | =font-lock-operator-face=      | =->=                                                        |
 
-=capnp2-builtins= has 20 strings:
-
-#+BEGIN_SRC emacs-lisp
-("union" "group" "Void" "Bool" "Int8" "Int16"
- "Int32" "Int64" "UInt8" "UInt16" "UInt32"
- "UInt64" "Float32" "Float64" "Text" "Data"
- "AnyPointer" "AnyStruct" "Capability" "List")
-#+END_SRC
-
-=capnp2-constants= is =("true" "false" "inf")=.
-
-=capnp2-annotation-targets= has 13 strings:
-
-#+BEGIN_SRC emacs-lisp
-("file" "struct" "field" "union" "group" "enum" "enumerant"
- "interface" "method" "param" "annotation" "const" "*")
-#+END_SRC
-
-* Regexps
-:PROPERTIES:
-:CUSTOM_ID: regexps
-:END:
-
-| Symbol | Value |
-|--------+-------|
-| =capnp2-comment-regexp= | =#.*$= |
-| =capnp2-type-regexp= | =\_<\([A-Za-z_][A-Za-z0-9_]*\)\_>= |
-| =capnp2-number-regexp= | =\_<[0-9]+\_>= |
-| =capnp2-float-regexp= | =\_<[0-9]+\.[0-9]*\([eE][-+]?[0-9]+\)?\_>= |
-| =capnp2-unique-id-regexp= | =@0x[0-9A-Fa-f]+\b= |
-| =capnp2-annotation-regexp= | =\([$]\w+\)(\([^)]+\))?= |
-
-The annotation pattern is written in the source as the Lisp string ="\\([$]\\w+\\)(\\([^)]+\\))?"=.
-The =?= applies to the final =)=.
-That parenthesis is optional.
-In Emacs 29.3 the pattern matches =$foo(bar)=.
-It also matches =$foo(bar=, where the closing parenthesis is absent.
-=$foo= fails the pattern.
-=$foo()= fails the pattern, because =[^)]+= requires 1 character other than =)=.
-=$doc("a 2D point")= matches.
-
-* Syntax table
-:PROPERTIES:
-:CUSTOM_ID: syntax
-:END:
-
-=capnp2-mode-syntax-table= starts from the standard syntax table.
-It then sets =#= to comment-start syntax and newline to comment-end syntax.
-="= keeps the standard string syntax.
-In a =capnp2-mode= buffer, =(char-syntax ?#)= is =?<=, =(char-syntax ?\n)= is =?>=, and =(char-syntax ?\")= is =?"=.
-
-* Font lock
-:PROPERTIES:
-:CUSTOM_ID: font-lock
-:END:
-
-=capnp2-font-lock-keywords= applies 10 rules, in this order.
-A later rule does not override a face that an earlier rule already set.
-
-1. =capnp2-keywords= with =font-lock-keyword-face=.
-2. =capnp2-builtins= with =font-lock-type-face=.
-3. =capnp2-constants= with =font-lock-constant-face=.
-4. =capnp2-type-regexp= with =font-lock-variable-name-face=. This matches every identifier the earlier rules left alone.
-5. =capnp2-number-regexp= with =font-lock-constant-face=.
-6. =capnp2-float-regexp= with =font-lock-constant-face=. Digit runs that rule 5 already fontified stay as they are, so =3.14159= is the digit =3=, an unfontified dot, and the digits =14159=. =1.5e-3= is the digit =1= and then unfontified =.5e-3=. =10e2= matches none of the rules.
-7. =capnp2-unique-id-regexp= with =font-lock-constant-face=. =@0xA= is one constant span. =@0= is an unfontified =@= and a constant =0= from rule 5.
-8. =capnp2-comment-regexp= with =font-lock-comment-face=. Syntactic comment fontification still assigns =font-lock-comment-delimiter-face= to a leading run of 1 or more =#= characters and to the spaces and tabs that follow that run. =font-lock-comment-face= covers the rest of the comment. When a newline ends that comment, the newline has =font-lock-comment-face=. On =##=, the 2 =#= characters have the delimiter face, and the newline has the comment face.
-9. =capnp2-annotation-regexp=. Group 1 receives =font-lock-preprocessor-face= when that span has no face yet. Group 2 receives =font-lock-string-face= when no character in that group has a face. If any character in that group already has a face, that group is left unchanged. In =$foo(+)=, =+= receives =font-lock-string-face=. In =$foo(bar)=, =bar= stays =font-lock-variable-name-face= from rule 4. In =$foo(bar + baz)=, =bar= and =baz= keep that face, and =+= has no face. In =$doc("hello")=, the quotes already have the string face from the syntax table, so that group is left unchanged.
-10. =capnp2-annotation-targets= with =font-lock-builtin-face=. Identifiers in that list already have a face from rules 1, 2, or 4. =*= does not match the word regexp, so a lone asterisk has no face. After font-lock, =method=, =file=, =enumerant=, =param=, and =field= are =font-lock-variable-name-face=, not =font-lock-builtin-face=.
-
-=union= is in both =capnp2-keywords= and =capnp2-builtins=.
-Rule 1 matches first, so =union= is =font-lock-keyword-face=.
-=group= is only in =capnp2-builtins=, so =group= is =font-lock-type-face=.
-
-* auto-mode-alist
-:PROPERTIES:
-:CUSTOM_ID: auto-mode
-:END:
-
-The file adds =("\\.capnp2\\'" . capnp2-mode)=.
-It does not add a =*.capnp= entry.
+Comments and strings use =font-lock-comment-face= and =font-lock-string-face=.

@@ -1,4 +1,4 @@
-;;; export.el --- Write docs/parity.html and the site HTML -*- lexical-binding: t; -*-
+;;; export.el --- Write the site HTML -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 
@@ -6,10 +6,8 @@
 ;;
 ;;   emacs -Q --batch -l docs/export.el
 ;;
-;; from the repository root. It writes docs/parity.html next to the org
-;; file, and it writes the other org pages under site/.
+;; from the repository root. It writes the org pages under site/.
 ;; Non-org file links are copied into site/ at the same relative path.
-;; The site copy of SECURITY.md points at docs/parity.html.
 ;; A verbatim span whose text contains =, or a code span whose text
 ;; contains ~, is rejected. Org 9.6.15 extends that span through the
 ;; next marker when the body would end on a space.
@@ -68,13 +66,6 @@
   (dolist (org orgs)
     (capnp2-docs-assert-markup org)))
 
-(let ((parity (expand-file-name "docs/parity.org" default-directory)))
-  (unless (file-exists-p parity)
-    (error "Missing %s" parity))
-  (with-current-buffer (find-file-noselect parity)
-    (org-html-export-to-html)
-    (kill-buffer)))
-
 (let* ((root default-directory)
        (site (expand-file-name "site" root))
        (docs (directory-files (expand-file-name "docs" root) t "\\.org\\'"))
@@ -110,14 +101,6 @@
                    (not (string-match-p "\\.org\\'" rel)))
           (let ((dest (expand-file-name rel site)))
             (make-directory (file-name-directory dest) t)
-            (copy-file src dest t))))))
-  (let ((security (expand-file-name "SECURITY.md" site)))
-    (with-temp-buffer
-      (insert-file-contents security)
-      (goto-char (point-min))
-      (while (search-forward "[docs/parity.org](docs/parity.org)" nil t)
-        (replace-match "[docs/parity.html](docs/parity.html)" t t))
-      (write-region (point-min) (point-max) security nil 'silent))))
+            (copy-file src dest t)))))))
 
-(provide 'export)
 ;;; export.el ends here

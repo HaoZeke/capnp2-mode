@@ -1,0 +1,51 @@
+#+TITLE: capnp2-mode compared
+#+OPTIONS: toc:t num:nil author:nil date:nil
+
+* Other Emacs modes
+:PROPERTIES:
+:CUSTOM_ID: modes
+:END:
+
+=capnp-mode= is in the Cap'n Proto repository under =highlighting/emacs=.
+MELPA builds it from the =v2= branch, and the table compares the MELPA build 20260106.2017, a 68-line file whose header still says version 1.0.0.
+The copy in the Cap'n Proto 1.4.0 release has the same keywords, faces and syntax table.
+=capnp-ts-mode= is a tree-sitter mode that needs the =tree-sitter-capnp= grammar built and installed.
+
+| Feature                | =capnp-mode= 20260106.2017          | =capnp-ts-mode=           | =capnp2-mode= 0.1.0                       |
+|------------------------+-------------------------------------+---------------------------+-------------------------------------------|
+| Emacs                  | none stated                         | 29.1 or later and grammar | 28.1 or later                             |
+| Comments and strings   | =#= comments, double-quoted strings | grammar                   | as the 1.4.0 lexer, with backtick strings |
+| Keywords               | 16 words anywhere                   | grammar                   | in keyword position only                  |
+| Faces                  | keyword, type, constant             | grammar captures          | 18 faces                                  |
+| Indentation            | Emacs default                       | rules, offset 2           | structural, 2 options                     |
+| imenu, defun motion    | no                                  | yes                       | yes, nested, with =which-function-mode=   |
+| =M-.= through imports  | no                                  | no                        | yes, with =capnp2-import-path=            |
+| Completion             | no                                  | no                        | keywords, types, names, imports           |
+| =capnp compile= errors | no                                  | no                        | Flymake and =capnp2-compile=              |
+| Ids and ordinals       | no                                  | no                        | =C-c C-i=, =C-c C-o=                      |
+
+=capnp-mode= highlights =in=, =of=, =on=, =as=, =with=, =from= and =fixed= as keywords, so a field named =from= looks like a keyword.
+None of these words is a keyword in Cap'n Proto 1.4.0.
+
+* capnp2-mode 0.0.2
+:PROPERTIES:
+:CUSTOM_ID: old
+:END:
+
+0.0.2 derived from CC Mode =c-mode=.
+These numbers compare it with 0.1.0 on Emacs 29.3, with an offset of 2.
+A line counts as unchanged when =indent-region= on the file leaves it as it was; blank lines are not counted.
+
+| Corpus                                                         | Files | 0.0.2 unchanged | 0.1.0 unchanged |
+|----------------------------------------------------------------+-------+-----------------+-----------------|
+| Cap'n Proto 1.4.0 schemas                                      |    21 |           82.9% |           99.8% |
+| Public schemas from 16 projects, such as workerd and Sandstorm |   366 |           66.3% |           87.7% |
+
+Stripping all indentation and running =indent-region= gives the same shares for 0.1.0, so the result does not depend on the starting indentation.
+In the public schemas, 5,121 of the 5,628 lines that change are elements, closing lines or comments of lists and struct values.
+The Cap'n Proto schemas indent the contents of a =(= or =[= that ends its line by 4 columns, and workerd and Sandstorm by 2.
+Setting =capnp2-indent-list-offset= to 2 raises the public schema share to 95.2% and lowers the 1.4.0 share to 97.4%.
+The shares are the same on Emacs 28.1 and 31.1.
+
+On a generated schema of 21,459 lines, byte-compiled on Emacs 29.3, =indent-region= takes 56 s in 0.0.2 and 0.56 s in 0.1.0.
+=font-lock-ensure= on the same buffer takes 0.13 s in 0.0.2 and 0.48 s in 0.1.0, which reads every statement instead of matching words.

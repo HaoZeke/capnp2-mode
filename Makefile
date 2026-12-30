@@ -1,25 +1,25 @@
-.PHONY: byte-compile ert test docs prose links examples check
+.PHONY: byte-compile test lint docs prose links examples check clean
 
 EMACS ?= emacs
+BATCH = $(EMACS) -Q --batch -L . -L test
+TESTS = $(wildcard test/*-test.el)
 
 byte-compile:
-	$(EMACS) -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile capnp2-mode.el
-
-ert:
-	$(EMACS) -Q --batch -L . -l test/capnp2-highlight-test.el -f ert-run-tests-batch-and-exit
-	$(EMACS) -Q --batch -L . -l test/capnp2-mode-tests.el -f ert-run-tests-batch-and-exit
+	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile capnp2-mode.el
 
 test: byte-compile
 	status=0; \
-	$(EMACS) -Q --batch -L . -l test/capnp2-highlight-test.el -f ert-run-tests-batch-and-exit || status=$$?; \
-	if [ $$status -eq 0 ]; then \
-	  $(EMACS) -Q --batch -L . -l test/capnp2-mode-tests.el -f ert-run-tests-batch-and-exit || status=$$?; \
-	fi; \
+	for t in $(TESTS); do \
+	  $(BATCH) -l $$t -f ert-run-tests-batch-and-exit || status=1; \
+	done; \
 	rm -f capnp2-mode.elc; \
 	exit $$status
 
+lint:
+	$(EMACS) -Q --batch -l test/lint.el -f capnp2-lint-batch
+
 docs:
-	rm -rf site docs/parity.html
+	rm -rf site
 	$(EMACS) -Q --batch -l docs/export.el
 
 prose:
@@ -30,6 +30,9 @@ links: docs
 	python3 docs/check-links.py .
 
 examples:
-	python3 docs/run-blocks.py .
+	EMACS='$(EMACS)' python3 docs/run-blocks.py .
 
-check: test prose links examples
+check: test lint prose links examples
+
+clean:
+	rm -rf capnp2-mode.elc site .elpa

@@ -1,995 +1,130 @@
-#+TITLE: Usage
+#+TITLE: Using capnp2-mode
 #+OPTIONS: toc:t num:nil author:nil date:nil
 
-* Usage
+The commands on this page run from the repository root on =examples/point.capnp=.
+
+* Highlighting
 :PROPERTIES:
-:CUSTOM_ID: usage
+:CUSTOM_ID: highlighting
 :END:
 
-You turn =capnp2-mode= on by visiting a file or by calling the command.
-The parent mode is =c-mode=.
-After the parent runs, the body of =capnp2-mode= sets =font-lock-defaults=, =comment-start=, =comment-end=, and =indent-line-function=.
-The body also turns off CC Mode preprocessor lines, as the [[#indentation][Indentation]] section describes.
-It then clears the CC Mode caches and rescans the whole buffer, as the [[file:reference.org][reference]] describes.
-Back to the [[file:index.org][index]].
-
-* File names
-:PROPERTIES:
-:CUSTOM_ID: file-names
-:END:
-
-The last form in =capnp2-mode.el= is =(provide 'capnp2-mode)=.
-The =add-to-list= above that form registers the extension:
-
-#+BEGIN_SRC emacs-lisp
-(add-to-list 'auto-mode-alist '("\\.capnp2\\'" . capnp2-mode))
-#+END_SRC
-
-A file named =*.capnp2= selects the mode after the library loads.
-A file named =*.capnp= does not, unless the buffer sets the mode itself.
-The file-local line that selects it is:
-
-#+BEGIN_SRC text
-# -*- mode: capnp2 -*-
-#+END_SRC
-
-The =#= keeps that line a Cap'n Proto comment.
-The 3 commands below check the extension, a =*.capnp= file with no cookie, and a =*.capnp= file with the cookie.
+Font lock reads each statement the way the Cap'n Proto parser does, so a word gets a face from its position.
+=struct= in =struct Point {= is a keyword, and =Point= is a declared type.
+In =struct @0 :Text;= the same word is a field name.
+=in=, =of=, =on=, =as=, =with=, =from= and =fixed= are not keywords in Cap'n Proto 1.4.0 and are never highlighted as keywords.
+Every face is listed in [[file:reference.org::#faces][Reference]]; each one inherits a standard font lock face.
 
 #+BEGIN_SRC sh
-out=$(emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
-  --eval '(princ (format "%s\n" major-mode))')
-test "$out" = "capnp2-mode"
+out=$(emacs -Q --batch -L . -l capnp2-mode examples/point.capnp \
+  --eval '(progn (font-lock-ensure) (search-forward "struct Point") (princ (get-text-property (1- (point)) (quote face))))')
+test "$out" = "capnp2-type-definition-face"
 #+END_SRC
 
-#+BEGIN_SRC sh
-tmp=$(mktemp --suffix=.capnp)
-printf 'struct Point { x @0 :Float64; }\n' > "$tmp"
-out=$(emacs -Q --batch -L . -l capnp2-mode.el "$tmp" \
-  --eval '(princ (format "%s\n" major-mode))')
-rm -f "$tmp"
-test "$out" = "fundamental-mode"
-#+END_SRC
-
-#+BEGIN_SRC sh
-tmp=$(mktemp --suffix=.capnp)
-printf '# -*- mode: capnp2 -*-\nstruct Point { x @0 :Float64; }\n' > "$tmp"
-out=$(emacs -Q --batch -L . -l capnp2-mode.el "$tmp" \
-  --eval '(princ (format "%s\n" major-mode))')
-rm -f "$tmp"
-test "$out" = "capnp2-mode"
-#+END_SRC
-
-To select the mode for every =*.capnp= file, add a second alist entry in your init file:
-
-#+BEGIN_SRC emacs-lisp
-(add-to-list 'auto-mode-alist '("\\.capnp\\'" . capnp2-mode))
-#+END_SRC
-
-That entry is yours.
-The distributed library omits it.
-
-* Comments
-:PROPERTIES:
-:CUSTOM_ID: comments
-:END:
-
-=comment-start= is ="# "= and =comment-end= is =""=.
-The syntax table marks =#= as a comment starter and newline as the comment end.
-On a line =# note=, =#= and the following space take =font-lock-comment-delimiter-face=, and =note= takes =font-lock-comment-face=.
-The tutorial prints the comment face for =mode:= in the sample file.
+Comments run from =#= to the end of the line, also after a backslash.
+A double-quoted string that is not closed ends at the end of its line.
+The lines after it keep their faces.
+Backtick strings run to the end of the line, and hex literals =0x"..."= may span lines, as in the lexer.
 
 * Indentation
 :PROPERTIES:
 :CUSTOM_ID: indentation
 :END:
 
-=indent-line-function= is =c-indent-line=.
-On GNU Emacs 29.3 the buffer-local style is =gnu= and =c-basic-offset= is 2.
-=indent-region= leaves [[file:../examples/point.capnp2][examples/point.capnp2]] unchanged.
-=struct Shape= is the last declaration in that file.
-=struct Shape= has no parenthesis before its brace.
-=struct Shape= has no semicolon after the closing brace.
-=c-guess-basic-syntax= reads that closing brace as =class-close=.
-A top-level struct after =struct Shape= moves by 2 spaces when only blank lines sit between the 2 structs and that struct has no parenthesis before its brace.
-The header moves by 2 spaces.
-The field moves by 2 spaces.
-The closing brace moves by 2 spaces.
-=c-guess-basic-syntax= reads that closing brace as =class-close=.
-=c-guess-basic-syntax= reports =topmost-intro-cont= on that header.
-The anchor line is =struct Shape {=.
-The next top-level struct stays at column 0.
-When no line sits between the 2 structs, the header, the field, and the closing brace each move by 2 spaces.
-=c-guess-basic-syntax= reads that closing brace as =class-close=.
-The anchor line of that closing brace is the =struct After {= header, including its 2 leading spaces.
-=c-guess-basic-syntax= reports =topmost-intro-cont= on that header.
-The anchor line of that header is =struct Shape {=.
-=struct Shape= with only =area @0 :Float64;= gives the same columns.
-A leading =union= block gives the same columns.
-The anchor line for that block is =union {=.
-A line =# note= between the closing brace of =struct Shape= and the next struct is at column 2.
-=c-guess-basic-syntax= reports =topmost-intro-cont= on that line.
-The next header is at column 2.
-The field is at column 2 when the input field is at column 0, column 2, or column 6.
-The closing brace stays at column 0.
-=c-guess-basic-syntax= reads that closing brace as =defun-close=.
-The anchor line is =struct Shape {=.
-=struct Later= stays at column 0.
-A line =# other= between the closing brace of =struct Shape= and the next struct is at column 2.
-=c-guess-basic-syntax= reports =topmost-intro-cont= on that =# other= line.
-The next header is at column 2.
-The field is at column 2 when the input field is at column 0, column 2, or column 6.
-The closing brace stays at column 0.
-That closing brace is =defun-close=, and its anchor line is =struct Shape {=.
-A line that holds only =#= is at column 2.
-A line =##= is at column 2.
-The header, the field, and the closing brace after either line each move by 2 spaces.
-=c-guess-basic-syntax= reads that closing brace as =class-close=.
-CC Mode reads no line as a preprocessor directive, so every =#= line is a comment.
-=capnp2-mode= sets =c-opt-cpp-prefix=, =c-anchored-cpp-prefix=, and =c-opt-cpp-start= to a regexp that never matches.
-=indent-region= and =indent-for-tab-command= indent a buffer whose first line is =# note=.
-A batch visit of a =*.capnp2= file whose first line is =# note= puts the buffer in =capnp2-mode=.
-The same visit followed by =indent-region= exits 0 and leaves the buffer unmodified.
-A first line =# -*- mode: capnp2 -*-= also indents without an error.
-The struct that follows that mode line has its field at column 2 and its closing brace at column 0.
-=c-guess-basic-syntax= reads that closing brace as =defun-close=.
-A later struct with no parenthesis before its brace still moves by 2 spaces.
-A parenthesis on the header, outside a string and outside a comment, on the same line as the brace, moves the header by 2 spaces.
-The field of =struct After $doc("n") {= is at column 2.
-The closing brace of that struct stays at column 0.
-=c-guess-basic-syntax= reads that closing brace as =defun-close=.
-The struct after that header stays at column 0.
-A line that holds only the opening brace places the field at column 4 and the closing brace at column 2.
-When a parenthesis on the header before that brace is outside a string and outside a comment, =c-guess-basic-syntax= reads that closing brace as =defun-close=.
-=struct After # (n)= with the brace on the next line leaves that closing brace as =class-close=.
-=struct After "(n)" {= has its parenthesis inside the string.
-The header, the field, and the closing brace each move by 2 spaces.
-=c-guess-basic-syntax= reads that closing brace as =class-close=.
-=struct After $doc("a (b) c") {= keeps the columns of =struct After $doc("n") {=.
-=c-guess-basic-syntax= reads that closing brace as =defun-close=.
-A =union= inside =struct Point= leaves the next struct at column 0.
-=struct After= in that buffer has no parenthesis before its brace.
-=struct Later= then moves by 2 spaces.
-The sample header is =struct Point $doc("a 2D point")=.
-The parenthesis in =$doc("a 2D point")= makes the closing brace =defun-close=.
-You move that =union= into =struct Point= and keep =struct Shape= last.
-=indent-region= leaves the edited buffer unchanged.
-A semicolon after the closing brace leaves the next struct at column 0.
-A field written as =name :group {= places =point :group {= at column 0.
-When the next top-level struct has no parenthesis before its brace and no line sits between the closing brace and that struct, the header moves by 2 spaces.
-The field moves by 2 spaces.
-The closing brace moves by 2 spaces.
-When only blank lines sit between the 2 structs, the header, the field, and the closing brace each move by 2 spaces.
-A line =# note= between the 2 structs is at column 2.
-=c-guess-basic-syntax= reports =topmost-intro-cont= on that =# note= line.
-The next header is at column 2.
-The field is at column 2.
-The closing brace stays at column 0.
-=c-guess-basic-syntax= reads that closing brace as =defun-close=.
-A parenthesis on the header, outside a string and outside a comment, on the same line as that brace, gives the same columns as =struct After $doc("n") {=.
-A line that holds only the opening brace places the field at column 4 and the closing brace at column 2.
-When a parenthesis on the header before that brace is outside a string and outside a comment, =c-guess-basic-syntax= reads that closing brace as =defun-close=.
-=struct After # (n)= with the brace on the next line leaves that closing brace as =class-close=.
-=struct After "(n)" {= has its parenthesis inside the string.
-The header, the field, and the closing brace each move by 2 spaces.
-=c-guess-basic-syntax= reads that closing brace as =class-close=.
-=struct After $doc("a (b) c") {= keeps the columns of =struct After $doc("n") {=.
-=c-guess-basic-syntax= reads that closing brace as =defun-close=.
+=TAB=, =indent-region= and =electric-indent-mode= indent by structure:
+
+- =capnp2-indent-offset= columns (default 2) per ={ }= block;
+- twice that for a statement continued on the next line;
+- a =->= line under the =@= ordinal of its method;
+- inside =( )= and =[ ]=, under the first element after the opener, or =capnp2-indent-list-offset= columns (default twice =capnp2-indent-offset=) when the opener ends its line;
+- a =#= comment line like the code line that follows it.
+
+Indentation reads the whole buffer, so a narrowed buffer indents as the widened one does.
+=indent-region= runs in linear time.
+This command strips all indentation from the example, reindents it, and compares the result with the file:
 
 #+BEGIN_SRC sh
-emacs -Q --batch -L . -l capnp2-mode.el examples/point.capnp2 \
-  --eval '(indent-region (point-min) (point-max))' \
-  --eval '(when (buffer-modified-p) (kill-emacs 1))'
+out=$(mktemp)
+OUT=$out emacs -Q --batch -L . -l capnp2-mode examples/point.capnp \
+  --eval '(progn (goto-char (point-min)) (while (re-search-forward "^[ \t]+" nil t) (replace-match "")) (indent-region (point-min) (point-max)) (write-region nil nil (getenv "OUT")))'
+cmp examples/point.capnp "$out"
+rm "$out"
 #+END_SRC
 
-#+BEGIN_SRC sh
-emacs -Q --batch -L . -l capnp2-mode.el \
-  --eval '(with-temp-buffer (insert "struct Boxed {\n  point :group {\n    x @3 :Float64;\n    y @4 :Float64;\n  }\n}\nstruct After {\n  z @0 :Float64;\n}\n") (capnp2-mode) (indent-region (point-min) (point-max)) (unless (equal (buffer-string) "struct Boxed {\npoint :group {\n  x @3 :Float64;\n  y @4 :Float64;\n}\n}\n  struct After {\n    z @0 :Float64;\n  }\n") (kill-emacs 1)))'
-#+END_SRC
-
-The group command exits 0 when the indented text matches that string.
-You run these commands on GNU Emacs 29.3.
-The next command checks the =struct Shape= buffers, the leading =union=, and the =struct Point= buffers.
-The same command checks the semicolon, the =$doc= headers, a line that holds only the opening brace, a parenthesis inside a string, =struct After # (n)=, =$doc("a (b) c")=, =$doc("n") # (x)=, and a line =# note=.
-The same command checks a line =# other=, a line that holds only =#=, and a line =##=.
-The same command checks the anchor line of the closing brace when no line sits between the 2 structs.
-The same command checks a first line =# note=, a batch visit of that file, and the =indent-region= call after that visit.
-The same command checks a first line =# -*- mode: capnp2 -*-=.
-
-#+BEGIN_SRC sh
-d=$(mktemp -d)
-trap 'rm -rf "$d"' EXIT
-
-run_one() {
-  name=$1
-  emacs -Q --batch -L . -l capnp2-mode.el "$d/$name.capnp2" \
-    --eval '(indent-region (point-min) (point-max))' \
-    --eval "(write-region nil nil \"$d/$name.out\" nil 0)"
-  diff -u "$d/$name.expected" "$d/$name.out"
-}
-
-cat > "$d/shape-union.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-  union {
-    circle @1 :Float64;
-    square @2 :Float64;
-  }
-}
-
-struct After {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/shape-union.expected" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-  union {
-    circle @1 :Float64;
-    square @2 :Float64;
-  }
-}
-
-  struct After {
-    z @0 :Float64;
-  }
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/shape-area.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-struct After {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/shape-area.expected" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-  struct After {
-    z @0 :Float64;
-  }
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/bare-union.capnp2" << 'EOF'
-union {
-  circle @1 :Float64;
-  square @2 :Float64;
-}
-
-struct After {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/bare-union.expected" << 'EOF'
-union {
-  circle @1 :Float64;
-  square @2 :Float64;
-}
-
-  struct After {
-    z @0 :Float64;
-  }
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/point-union.capnp2" << 'EOF'
-struct Point $doc("a 2D point") {
-  x @0 :Float64;
-  y @1 :Float64;
-  union {
-    circle @1 :Float64;
-    square @2 :Float64;
-  }
-}
-
-struct After {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/point-union.expected" << 'EOF'
-struct Point $doc("a 2D point") {
-  x @0 :Float64;
-  y @1 :Float64;
-  union {
-    circle @1 :Float64;
-    square @2 :Float64;
-  }
-}
-
-struct After {
-  z @0 :Float64;
-}
-
-  struct Later {
-    w @0 :Float64;
-  }
-EOF
-
-cat > "$d/shape-semi.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-};
-
-struct After {
-  z @0 :Float64;
-}
-EOF
-cp "$d/shape-semi.capnp2" "$d/shape-semi.expected"
-
-cat > "$d/shape-doc.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-struct After $doc("n") {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/shape-doc.expected" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-  struct After $doc("n") {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/group-doc.capnp2" << 'EOF'
-struct Boxed {
-  point :group {
-    x @3 :Float64;
-    y @4 :Float64;
-  }
-}
-struct Point $doc("a 2D point") {
-  x @0 :Float64;
-}
-EOF
-cat > "$d/group-doc.expected" << 'EOF'
-struct Boxed {
-point :group {
-  x @3 :Float64;
-  y @4 :Float64;
-}
-}
-  struct Point $doc("a 2D point") {
-  x @0 :Float64;
-}
-EOF
-
-cat > "$d/shape-doc-nl.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-struct After $doc("n")
-{
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/shape-doc-nl.expected" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-  struct After $doc("n")
-  {
-    z @0 :Float64;
-  }
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/shape-string.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-struct After "(n)" {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/shape-string.expected" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-  struct After "(n)" {
-    z @0 :Float64;
-  }
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/union-doc-nl.capnp2" << 'EOF'
-union {
-  circle @1 :Float64;
-}
-
-struct After $doc("n")
-{
-  z @0 :Float64;
-}
-EOF
-cat > "$d/union-doc-nl.expected" << 'EOF'
-union {
-  circle @1 :Float64;
-}
-
-  struct After $doc("n")
-  {
-    z @0 :Float64;
-  }
-EOF
-
-cat > "$d/group-doc-nl.capnp2" << 'EOF'
-struct Boxed {
-  point :group {
-    x @3 :Float64;
-    y @4 :Float64;
-  }
-}
-struct Point $doc("a 2D point")
-{
-  x @0 :Float64;
-}
-EOF
-cat > "$d/group-doc-nl.expected" << 'EOF'
-struct Boxed {
-point :group {
-  x @3 :Float64;
-  y @4 :Float64;
-}
-}
-  struct Point $doc("a 2D point")
-  {
-    x @0 :Float64;
-  }
-EOF
-
-cat > "$d/group-string.capnp2" << 'EOF'
-struct Boxed {
-  point :group {
-    x @3 :Float64;
-    y @4 :Float64;
-  }
-}
-struct After "(n)" {
-  z @0 :Float64;
-}
-EOF
-cat > "$d/group-string.expected" << 'EOF'
-struct Boxed {
-point :group {
-  x @3 :Float64;
-  y @4 :Float64;
-}
-}
-  struct After "(n)" {
-    z @0 :Float64;
-  }
-EOF
-
-cat > "$d/shape-doc-inner.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-struct After $doc("a (b) c") {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/shape-doc-inner.expected" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-  struct After $doc("a (b) c") {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/shape-doc-inner-nl.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-struct After $doc("a (b) c")
-{
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/shape-doc-inner-nl.expected" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-  struct After $doc("a (b) c")
-  {
-    z @0 :Float64;
-  }
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/shape-comment-nl.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-struct After # (n)
-{
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/shape-comment-nl.expected" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-  struct After # (n)
-  {
-    z @0 :Float64;
-  }
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/shape-doc-comment-nl.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-struct After $doc("n") # (x)
-{
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/shape-doc-comment-nl.expected" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-  struct After $doc("n") # (x)
-  {
-    z @0 :Float64;
-  }
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/group-doc-inner.capnp2" << 'EOF'
-struct Boxed {
-  point :group {
-    x @3 :Float64;
-    y @4 :Float64;
-  }
-}
-struct After $doc("a (b) c") {
-  z @0 :Float64;
-}
-EOF
-cat > "$d/group-doc-inner.expected" << 'EOF'
-struct Boxed {
-point :group {
-  x @3 :Float64;
-  y @4 :Float64;
-}
-}
-  struct After $doc("a (b) c") {
-  z @0 :Float64;
-}
-EOF
-
-cat > "$d/group-comment-nl.capnp2" << 'EOF'
-struct Boxed {
-  point :group {
-    x @3 :Float64;
-    y @4 :Float64;
-  }
-}
-struct After # (n)
-{
-  z @0 :Float64;
-}
-EOF
-cat > "$d/group-comment-nl.expected" << 'EOF'
-struct Boxed {
-point :group {
-  x @3 :Float64;
-  y @4 :Float64;
-}
-}
-  struct After # (n)
-  {
-    z @0 :Float64;
-  }
-EOF
-
-cat > "$d/group-doc-comment-nl.capnp2" << 'EOF'
-struct Boxed {
-  point :group {
-    x @3 :Float64;
-    y @4 :Float64;
-  }
-}
-struct After $doc("n") # (x)
-{
-  z @0 :Float64;
-}
-EOF
-cat > "$d/group-doc-comment-nl.expected" << 'EOF'
-struct Boxed {
-point :group {
-  x @3 :Float64;
-  y @4 :Float64;
-}
-}
-  struct After $doc("n") # (x)
-  {
-    z @0 :Float64;
-  }
-EOF
-
-cat > "$d/shape-hash-note.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-# note
-struct After {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/shape-hash-note.expected" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-
-  # note
-  struct After {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/shape-hash.capnp2" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-# note
-struct After {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-cat > "$d/shape-hash.expected" << 'EOF'
-struct Shape {
-  area @0 :Float64;
-}
-  # note
-  struct After {
-  z @0 :Float64;
-}
-
-struct Later {
-  w @0 :Float64;
-}
-EOF
-
-cat > "$d/group-hash.capnp2" << 'EOF'
-struct Boxed {
-  point :group {
-    x @3 :Float64;
-    y @4 :Float64;
-  }
-}
-# note
-struct After {
-  z @0 :Float64;
-}
-EOF
-cat > "$d/group-hash.expected" << 'EOF'
-struct Boxed {
-point :group {
-  x @3 :Float64;
-  y @4 :Float64;
-}
-}
-  # note
-  struct After {
-  z @0 :Float64;
-}
-EOF
-
-cp examples/point.capnp2 "$d/file-plus.capnp2"
-printf '\nstruct After {\n  z @0 :Float64;\n}\n\nstruct Later {\n  w @0 :Float64;\n}\n' >> "$d/file-plus.capnp2"
-{
-  cat examples/point.capnp2
-  printf '\n  struct After {\n    z @0 :Float64;\n  }\n\nstruct Later {\n  w @0 :Float64;\n}\n'
-} > "$d/file-plus.expected"
-
-run_one shape-union
-run_one shape-area
-run_one bare-union
-run_one point-union
-run_one shape-semi
-run_one shape-doc
-run_one shape-doc-nl
-run_one shape-string
-run_one union-doc-nl
-run_one group-doc
-run_one group-doc-nl
-run_one group-string
-run_one shape-doc-inner
-run_one shape-doc-inner-nl
-run_one shape-comment-nl
-run_one shape-doc-comment-nl
-run_one group-doc-inner
-run_one group-comment-nl
-run_one group-doc-comment-nl
-run_one shape-hash-note
-run_one shape-hash
-run_one group-hash
-run_one file-plus
-
-cat > "$d/paren-syntax.el" << 'EOF'
-(defun paren-close-symbol (text)
-  (with-temp-buffer
-    (insert text)
-    (capnp2-mode)
-    (indent-region (point-min) (point-max))
-    (goto-char (point-max))
-    (search-backward "}")
-    (caar (c-guess-basic-syntax))))
-(unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\n\nstruct After # (n)\n{\n  z @0 :Float64;\n}\n") 'class-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\n\nstruct After $doc(\"a (b) c\") {\n  z @0 :Float64;\n}\n") 'defun-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\n\nstruct After $doc(\"a (b) c\")\n{\n  z @0 :Float64;\n}\n") 'defun-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\n\nstruct After \"(n)\" {\n  z @0 :Float64;\n}\n") 'class-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\n\nstruct After $doc(\"n\") # (x)\n{\n  z @0 :Float64;\n}\n") 'defun-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Boxed {\n  point :group {\n    x @3 :Float64;\n    y @4 :Float64;\n  }\n}\nstruct After # (n)\n{\n  z @0 :Float64;\n}\n") 'class-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Boxed {\n  point :group {\n    x @3 :Float64;\n    y @4 :Float64;\n  }\n}\nstruct After $doc(\"a (b) c\") {\n  z @0 :Float64;\n}\n") 'defun-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Boxed {\n  point :group {\n    x @3 :Float64;\n    y @4 :Float64;\n  }\n}\nstruct After $doc(\"n\") # (x)\n{\n  z @0 :Float64;\n}\n") 'defun-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\n\nstruct After {\n  z @0 :Float64;\n}\n") 'class-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\nstruct After {\n  z @0 :Float64;\n}\n") 'class-close)
-  (kill-emacs 1))
-(defun close-anchor (text)
-  (with-temp-buffer
-    (insert text)
-    (capnp2-mode)
-    (indent-region (point-min) (point-max))
-    (goto-char (point-max))
-    (search-backward "}")
-    (beginning-of-line)
-    (let* ((syn (c-guess-basic-syntax))
-           (pos (cadr (car syn))))
-      (list (caar syn)
-            (save-excursion
-              (goto-char pos)
-              (buffer-substring-no-properties
-               (line-beginning-position)
-               (line-end-position)))))))
-(defun header-anchor (text)
-  (with-temp-buffer
-    (insert text)
-    (capnp2-mode)
-    (indent-region (point-min) (point-max))
-    (goto-char (point-min))
-    (search-forward "struct After")
-    (beginning-of-line)
-    (let ((pos (cadr (assq 'topmost-intro-cont (c-guess-basic-syntax)))))
-      (save-excursion
-        (goto-char pos)
-        (buffer-substring-no-properties
-         (line-beginning-position)
-         (line-end-position))))))
-(unless (equal (close-anchor "struct Shape {\n  area @0 :Float64;\n}\nstruct After {\n  z @0 :Float64;\n}\n")
-               '(class-close "  struct After {"))
-  (kill-emacs 1))
-(unless (equal (header-anchor "struct Shape {\n  area @0 :Float64;\n}\nstruct After {\n  z @0 :Float64;\n}\n")
-               "struct Shape {")
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\n\n# note\nstruct After {\n  z @0 :Float64;\n}\n") 'defun-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Shape {\n  area @0 :Float64;\n}\n# note\nstruct After {\n  z @0 :Float64;\n}\n") 'defun-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "struct Boxed {\n  point :group {\n    x @3 :Float64;\n    y @4 :Float64;\n  }\n}\n# note\nstruct After {\n  z @0 :Float64;\n}\n") 'defun-close)
-  (kill-emacs 1))
-(unless (eq (paren-close-symbol "# -*- mode: capnp2 -*-\nstruct Shape {\narea @0 :Float64;\n}\n") 'defun-close)
-  (kill-emacs 1))
-(defun hash-cols (text)
-  (with-temp-buffer
-    (insert text)
-    (capnp2-mode)
-    (indent-region (point-min) (point-max))
-    (goto-char (point-min))
-    (search-forward "# note")
-    (beginning-of-line)
-    (let ((hash-col (current-indentation))
-          (hash-syn (c-guess-basic-syntax)))
-      (search-forward "struct After")
-      (beginning-of-line)
-      (let ((header-col (current-indentation)))
-        (search-forward "z @0")
-        (beginning-of-line)
-        (let ((field-col (current-indentation)))
-          (search-forward "}")
-          (beginning-of-line)
-          (list hash-col header-col field-col (current-indentation)
-                (caar (c-guess-basic-syntax))
-                (and (assq 'cpp-macro hash-syn) t)))))))
-(dolist (prefix '("" "  " "      "))
-  (unless (equal (hash-cols (concat "struct Shape {\n  area @0 :Float64;\n}\n\n# note\nstruct After {\n" prefix "z @0 :Float64;\n}\n"))
-                 '(2 2 2 0 defun-close nil))
-    (kill-emacs 1))
-  (unless (equal (hash-cols (concat "struct Boxed {\n  point :group {\n    x @3 :Float64;\n    y @4 :Float64;\n  }\n}\n# note\nstruct After {\n" prefix "z @0 :Float64;\n}\n"))
-                 '(2 2 2 0 defun-close nil))
-    (kill-emacs 1)))
-(defun hash-any (text)
-  (with-temp-buffer
-    (insert text)
-    (capnp2-mode)
-    (indent-region (point-min) (point-max))
-    (goto-char (point-min))
-    (re-search-forward "^[ \t]*#")
-    (beginning-of-line)
-    (let ((hash-col (current-indentation))
-          (hash-syn (c-guess-basic-syntax)))
-      (search-forward "struct After")
-      (beginning-of-line)
-      (let ((header-col (current-indentation)))
-        (search-forward "z @0")
-        (beginning-of-line)
-        (let ((field-col (current-indentation)))
-          (search-forward "}")
-          (beginning-of-line)
-          (list hash-col header-col field-col (current-indentation)
-                (caar (c-guess-basic-syntax))
-                (and (assq 'cpp-macro hash-syn) t)))))))
-(dolist (prefix '("" "  " "      "))
-  (unless (equal (hash-any (concat "struct Shape {\n  area @0 :Float64;\n}\n# other\nstruct After {\n" prefix "z @0 :Float64;\n}\n"))
-                 '(2 2 2 0 defun-close nil))
-    (kill-emacs 1)))
-(unless (equal (hash-any "struct Shape {\n  area @0 :Float64;\n}\n#\nstruct After {\n  z @0 :Float64;\n}\n")
-               '(2 2 4 2 class-close nil))
-  (kill-emacs 1))
-(unless (equal (hash-any "struct Shape {\n  area @0 :Float64;\n}\n##\nstruct After {\n  z @0 :Float64;\n}\n")
-               '(2 2 4 2 class-close nil))
-  (kill-emacs 1))
-(defun indent-text (text)
-  (with-temp-buffer
-    (insert text)
-    (capnp2-mode)
-    (indent-region (point-min) (point-max))
-    (buffer-string)))
-(unless (equal (indent-text "struct Boxed {\n  point :group {\n    x @3 :Float64;\n    y @4 :Float64;\n  }\n}\n\nstruct After {\n  z @0 :Float64;\n}\n")
-               "struct Boxed {\npoint :group {\n  x @3 :Float64;\n  y @4 :Float64;\n}\n}\n\n  struct After {\n    z @0 :Float64;\n  }\n")
-  (kill-emacs 1))
-EOF
-emacs -Q --batch -L . -l capnp2-mode.el \
-  --eval '(with-temp-buffer (insert "# note\nstruct Shape {\narea @0 :Float64;\n}\n") (capnp2-mode) (goto-char (point-min)) (indent-for-tab-command) (forward-line 2) (indent-for-tab-command) (unless (equal (buffer-string) "# note\nstruct Shape {\n  area @0 :Float64;\n}\n") (kill-emacs 1)))'
-printf '# note\nstruct Shape {\n  area @0 :Float64;\n}\n' > "$d/first-note.capnp2"
-emacs -Q --batch -L . -l capnp2-mode.el "$d/first-note.capnp2" \
-  --eval '(unless (eq major-mode (quote capnp2-mode)) (kill-emacs 1))' \
-  --eval '(indent-region (point-min) (point-max))' \
-  --eval '(when (buffer-modified-p) (kill-emacs 1))'
-emacs -Q --batch -L . -l capnp2-mode.el \
-  --eval '(with-temp-buffer (insert "# -*- mode: capnp2 -*-\nstruct Shape {\n  area @0 :Float64;\n}\n\nstruct After {\n  z @0 :Float64;\n}\n") (capnp2-mode) (indent-region (point-min) (point-max)) (unless (equal (buffer-string) "# -*- mode: capnp2 -*-\nstruct Shape {\n  area @0 :Float64;\n}\n\n  struct After {\n    z @0 :Float64;\n  }\n") (kill-emacs 1)))'
-emacs -Q --batch -L . -l capnp2-mode.el -l "$d/paren-syntax.el"
-
-emacs -Q --batch -L . -l capnp2-mode.el \
-  --eval '(with-temp-buffer (insert-file-contents "examples/point.capnp2") (goto-char (point-min)) (search-forward "y @1 :Float64;\n}") (replace-match "y @1 :Float64;\n  union {\n    circle @1 :Float64;\n    square @2 :Float64;\n  }\n}" nil t) (search-forward "  area @0 :Float64;\n  union {\n    circle @1 :Float64;\n    square @2 :Float64;\n  }\n}") (replace-match "  area @0 :Float64;\n}" nil t) (let ((original (buffer-string))) (capnp2-mode) (indent-region (point-min) (point-max)) (unless (equal (buffer-string) original) (kill-emacs 1))))'
-#+END_SRC
-
-* Font lock replaces the C rules
+* Comments
 :PROPERTIES:
-:CUSTOM_ID: font-lock
+:CUSTOM_ID: comments
 :END:
 
-=capnp2-mode= sets =font-lock-defaults= to =((capnp2-font-lock-keywords))=.
-That value is not =equal= to the symbol =capnp2-font-lock-keywords=.
-After =font-lock-ensure=, =font-lock-keywords= has length 12 and its first element is =t=.
-The second element is the value of =capnp2-font-lock-keywords=.
-The other 10 elements come after that value, in the same order.
-The symbol =capnp2-font-lock-keywords= is not an element of =font-lock-keywords=.
-After that call, the words =if=, =for=, and =while= take =font-lock-variable-name-face=.
-The word =struct= takes =font-lock-keyword-face=.
-After =font-lock-ensure= in =c-mode=, the words =if=, =for=, and =while= take =font-lock-keyword-face=.
-The 10 rules, in order, are in the [[file:reference.org::#font-lock][reference]].
+=M-;= comments and uncomments lines with a =#= and a space.
+=M-q= fills a paragraph of =#= comment lines, and =M-j= continues a comment on a new line.
+
+* Navigation
+:PROPERTIES:
+:CUSTOM_ID: navigation
+:END:
+
+=imenu= lists declarations by category, with nested declarations under their parent.
+Set =capnp2-imenu-include-members= to list fields, methods and enumerants as well.
+=which-function-mode= shows the dotted name of the declaration at point, such as =Shape.area=.
+=C-M-a= and =C-M-e= move to the start and end of a declaration at any depth.
+
+#+BEGIN_SRC sh
+out=$(emacs -Q --batch -L . -l capnp2-mode examples/point.capnp \
+  --eval '(princ (mapcar (function car) (funcall imenu-create-index-function)))')
+test "$out" = "(Structs Interfaces Annotations Constants Aliases)"
+#+END_SRC
+
+* Definitions and completion
+:PROPERTIES:
+:CUSTOM_ID: xref
+:END:
+
+=M-.= finds the declaration of the name at point.
+It resolves names the way =capnp= scopes them: outward from point, then through qualified names such as =Outer.Inner=, =using= aliases and imports.
+A relative import is read from the importing file's directory.
+An import that starts with =/=, such as ="/capnp/c++.capnp"=, is searched on =capnp2-import-path= and in =bin/../include= of the =capnp= installation.
+Import strings and =capnp2-import-path= entries are read as local file names, with file name handlers turned off, and a remote buffer does not follow its imports.
+
+#+BEGIN_SRC sh
+out=$(emacs -Q --batch -L . -l capnp2-mode examples/point.capnp \
+  --eval '(let ((m (xref-location-marker (xref-item-location (car (xref-backend-definitions (xref-find-backend) "Point")))))) (princ (line-number-at-pos m)))')
+test "$out" = "12"
+#+END_SRC
+
+=completion-at-point= (=C-M-i=) completes keywords, built-in types and declared names.
+After =Alias.= it completes the members of the imported file, and inside =import "..."= it completes file names.
+
+* The capnp tool
+:PROPERTIES:
+:CUSTOM_ID: capnp
+:END:
+
+When =capnp2-program= (default ="capnp"=) is on =exec-path= as the mode starts in a local buffer, the mode adds a Flymake backend.
+Turn it on with =M-x flymake-mode=.
+The backend runs =capnp compile -o- -I DIR ... -- FILE= and reads the errors.
+=-o-= writes the compiled request to standard output, which the backend discards, and starts no code generator plugin.
+For a buffer with unsaved changes or without a file, the backend writes a temporary file in the same directory and deletes it afterwards.
+Relative imports then resolve as they do for the saved file.
+If that directory is not writable, the file goes to =temporary-file-directory=, and relative imports do not resolve.
+When =capnp= exits with an error but prints no message the backend can read, Flymake shows the backend as failed.
+
+=C-c C-c= runs =capnp2-compile=.
+Its default command checks the file in the same way; =capnp2-compile-command= can name a generator, such as ="capnp compile -oc++"=.
+=next-error= moves to each reported line and column.
+
+* Ids and ordinals
+:PROPERTIES:
+:CUSTOM_ID: ids
+:END:
+
+=C-c C-i= inserts a new id such as =@0xc0d1e2f3a4b5c6d7=, with a =;= when point is at the start of a statement.
+The id is 63 random bits from the system's random source and the high bit set, as =capnp id= makes them.
+With =C-u=, the command runs =capnp id= instead.
+
+#+BEGIN_SRC sh
+id=$(emacs -Q --batch -L . -l capnp2-mode --eval '(princ (capnp2-generate-id))')
+echo "$id" | grep -Eq '^@0x[89a-f][0-9a-f]{15}$'
+#+END_SRC
+
+=C-c C-o= inserts =@N=, where N is one more than the largest ordinal in the enclosing struct, interface or enum.
+Fields of a =union= or =group= count toward the struct that holds it.
