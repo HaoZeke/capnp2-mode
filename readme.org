@@ -94,6 +94,9 @@ Both packages register =.capnp=; the one loaded last wins.
 
 =make test= byte-compiles =capnp2-mode.el= with warnings as errors and runs every =test/*-test.el=.
 =make lint= runs checkdoc and package-lint.
+=make corpus= reindents the schemas in =test/corpus/= and prints the share of unchanged lines.
+=make bench= times =indent-region= and font lock on a generated schema.
+=make fixtures= compiles the test schemas with =capnp=.
 =make check= also exports the docs and runs the commands in them.
 
 #+BEGIN_SRC sh

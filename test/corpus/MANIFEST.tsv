@@ -1,0 +1,19 @@
+file	source_url	commit	path	license	modification	lines	project
+addressbook.capnp	https://github.com/capnproto/capnproto	v1.4.0	c++/samples/addressbook.capnp	MIT	verbatim	56	capnproto
+calculator.capnp	https://github.com/capnproto/capnproto	v1.4.0	c++/samples/calculator.capnp	MIT	verbatim	118	capnproto
+persistent.capnp	https://github.com/capnproto/capnproto	v1.4.0	c++/src/capnp/persistent.capnp	MIT	verbatim	122	capnproto
+json.capnp	https://github.com/capnproto/capnproto	v1.4.0	c++/src/capnp/compat/json.capnp	MIT	verbatim	127	capnproto
+stream.capnp	https://github.com/capnproto/capnproto	v1.4.0	c++/src/capnp/stream.capnp	MIT	verbatim	50	capnproto
+test-defaults-excerpt.capnp	https://github.com/capnproto/capnproto	v1.4.0	c++/src/capnp/test.capnp	MIT	lines 1-160	160	capnproto
+test-unions-excerpt.capnp	https://github.com/capnproto/capnproto	v1.4.0	c++/src/capnp/test.capnp	MIT	lines 1-29, a blank line, and lines 187-360 (TestUnion .. TestUnionDefaults)	204	capnproto
+rust.capnp	https://github.com/capnproto/capnproto-rust	8b9c77758ad6e59d7b8f1aa62cb3a3431811da25	capnpc/rust.capnp	MIT	verbatim	49	capnproto-rust
+go-group.capnp	https://github.com/capnproto/go-capnp	5d74edb9db427bb8776c7da5d14c6dba314eb156	capnpc-go/testdata/group.capnp	MIT	verbatim	11	go-capnp
+generics.capnp	https://github.com/zenhack/haskell-capnp	15b89a2de4c5b897b35783ede25fa645d310e5a7	capnp-tests/tests/data/generics.capnp	MIT	verbatim	42	haskell-capnp
+c.capnp	https://github.com/opensourcerouting/c-capnproto	632f0d73a1f4a03026b5e4727386b9fe3ec6e00e	compiler/c.capnp	MIT	verbatim	51	c-capnproto
+cereal-custom.capnp	https://github.com/commaai/openpilot	47e995718aa8f69a419dd9dc5c9ebf9ee4af389d	openpilot/cereal/custom.capnp	MIT	verbatim	71	openpilot
+shape.capnp	https://github.com/capnproto/capnp-ocaml	cc461758431a77e6c7854f8e1875c2f91dca8ef2	src/examples/2/shape.capnp	BSD-2-Clause	verbatim	25	capnp-ocaml
+annotated.capnp	https://github.com/jdiaz5513/capnp-ts	ffe276fe179fce60fc8790e1034ee605f4312294	packages/capnp-ts-test/test/integration/annotated.capnp	MIT	verbatim	17	capnp-ts
+constants.capnp	https://github.com/jdiaz5513/capnp-ts	ffe276fe179fce60fc8790e1034ee605f4312294	packages/capnp-ts-test/test/integration/constants.capnp	MIT	verbatim	10	capnp-ts
+durable-objects-chat-config.capnp	https://github.com/cloudflare/workerd	33db745f9b9c8c8588521e76fc589ac1b79c62ae	samples/durable-objects-chat/config.capnp	Apache-2.0	verbatim	61	workerd
+compatibility-date-excerpt.capnp	https://github.com/cloudflare/workerd	33db745f9b9c8c8588521e76fc589ac1b79c62ae	src/workerd/io/compatibility-date.capnp	Apache-2.0	lines 1-166, plus modification notice and a closing "}" line	169	workerd
+sandstorm-pkgdef.capnp	https://github.com/sandstorm-io/sandstorm	37f4941758cdba79b6f2e57a32552779dc1644e8	meteor-testapp/sandstorm-pkgdef.capnp	Apache-2.0	verbatim	240	sandstorm

@@ -40,6 +40,7 @@ A line counts as unchanged when =indent-region= on the file leaves it as it was;
 |----------------------------------------------------------------+-------+-----------------+-----------------|
 | Cap'n Proto 1.4.0 schemas                                      |    21 |           82.9% |           99.8% |
 | Public schemas from 16 projects, such as workerd and Sandstorm |   366 |           66.3% |           87.7% |
+| =test/corpus= schemas                                          |    18 |           58.2% |           82.6% |
 
 Stripping all indentation and running =indent-region= gives the same shares for 0.1.0, so the result does not depend on the starting indentation.
 In the public schemas, 5,121 of the 5,628 lines that change are elements, closing lines or comments of lists and struct values.
@@ -49,3 +50,6 @@ The shares are the same on Emacs 28.1 and 31.1.
 
 On a generated schema of 21,459 lines, byte-compiled on Emacs 29.3, =indent-region= takes 56 s in 0.0.2 and 0.56 s in 0.1.0.
 =font-lock-ensure= on the same buffer takes 0.13 s in 0.0.2 and 0.48 s in 0.1.0, which reads every statement instead of matching words.
+
+=make corpus= repeats the =test/corpus= row, and =test/corpus-check.el= takes the directories of the other rows.
+=make bench= repeats the timings.

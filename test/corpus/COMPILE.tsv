@@ -1,0 +1,19 @@
+file	status	error
+addressbook.capnp	ok	
+calculator.capnp	ok	
+persistent.capnp	ok	
+json.capnp	ok	
+stream.capnp	ok	
+test-defaults-excerpt.capnp	ok	
+test-unions-excerpt.capnp	ok	
+rust.capnp	ok	
+go-group.capnp	ok	
+generics.capnp	ok	
+c.capnp	ok	
+cereal-custom.capnp	ok	
+shape.capnp	ok	
+annotated.capnp	ok	
+constants.capnp	ok	
+durable-objects-chat-config.capnp	ok-noid	
+compatibility-date-excerpt.capnp	ok	
+sandstorm-pkgdef.capnp	ok	
