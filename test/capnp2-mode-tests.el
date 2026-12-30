@@ -161,6 +161,115 @@
     (should (equal (buffer-string)
                    "struct Boxed {\npoint :group {\n  x @3 :Float64;\n  y @4 :Float64;\n}\n}\n  struct After {\n    z @0 :Float64;\n  }\n"))))
 
+(defconst capnp2-mode-test-hash-cases
+  '(("# c\nstruct A {\nx @0 :UInt8;\n}\n"
+     . "# c\nstruct A {\n  x @0 :UInt8;\n}\n")
+    ("  # c\nstruct A {\nx @0 :UInt8;\n}\n"
+     . "# c\nstruct A {\n  x @0 :UInt8;\n}\n")
+    ("@0xbd1f89fa17369103;\n# c\nstruct A {\nx @0 :UInt8;\n}\n"
+     . "@0xbd1f89fa17369103;\n# c\nstruct A {\n  x @0 :UInt8;\n}\n")
+    ("struct A {\n# c\nx @0 :UInt8;\n}\n"
+     . "struct A {\n  # c\n  x @0 :UInt8;\n}\n")
+    ("struct A {\nx @0 :UInt8;\n}\n# c\nstruct B {\ny @0 :UInt8;\n}\n"
+     . "struct A {\n  x @0 :UInt8;\n}\n  # c\n  struct B {\n  y @0 :UInt8;\n}\n")
+    ("# a\n# b\nstruct A {\nx @0 :UInt8;\n}\n"
+     . "# a\n# b\nstruct A {\n  x @0 :UInt8;\n}\n")
+    ("struct A {\nx @0 :UInt8; # c\n}\n"
+     . "struct A {\n  x @0 :UInt8; # c\n}\n")
+    ("# see (note\nstruct A {\nx @0 :UInt8;\n}\n"
+     . "# see (note\nstruct A {\n  x @0 :UInt8;\n}\n")
+    ("struct A {\n# {\nx @0 :UInt8;\n}\n"
+     . "struct A {\n  # {\n  x @0 :UInt8;\n}\n"))
+  "Input and `indent-region' output for buffers with a # line.")
+
+(ert-deftest capnp2-mode-hash-lines-indent ()
+  (dolist (case capnp2-mode-test-hash-cases)
+    (with-temp-buffer
+      (insert (car case))
+      (capnp2-mode)
+      (indent-region (point-min) (point-max))
+      (should (equal (buffer-string) (cdr case))))))
+
+(ert-deftest capnp2-mode-hash-first-line-tab ()
+  (dolist (first '("# note" "  # note"))
+    (with-temp-buffer
+      (insert first "\nstruct A {\nx @0 :UInt8;\n}\n")
+      (capnp2-mode)
+      (goto-char (point-min))
+      (indent-for-tab-command)
+      (forward-line 2)
+      (indent-for-tab-command)
+      (should (equal (buffer-string) "# note\nstruct A {\n  x @0 :UInt8;\n}\n")))))
+
+(ert-deftest capnp2-mode-hash-line-is-comment ()
+  (with-temp-buffer
+    (insert "# see (note\nstruct A {\n#include x\nx @0 :UInt8;\n}\n")
+    (capnp2-mode)
+    (goto-char (point-min))
+    (while (re-search-forward "^#" nil t)
+      (should-not (assq 'cpp-macro (save-excursion (c-guess-basic-syntax))))
+      (should (nth 4 (syntax-ppss (point)))))
+    (goto-char (point-min))
+    (search-forward "(")
+    (should (null (get-text-property (1- (point)) 'syntax-table)))))
+
+(ert-deftest capnp2-mode-visit-hash-first-file ()
+  (let ((file (make-temp-file "capnp2-hash" nil ".capnp2"
+                              "# note\nstruct A {\nx @0 :UInt8;\n}\n")))
+    (unwind-protect
+        (with-current-buffer (find-file-noselect file)
+          (unwind-protect
+              (progn
+                (should (eq major-mode 'capnp2-mode))
+                (should-not (buffer-modified-p))
+                (indent-region (point-min) (point-max))
+                (should (equal (buffer-string)
+                               "# note\nstruct A {\n  x @0 :UInt8;\n}\n")))
+            (set-buffer-modified-p nil)
+            (kill-buffer)))
+      (delete-file file))))
+
+(ert-deftest capnp2-mode-narrowed-unclosed-quote-comment ()
+  (with-temp-buffer
+    (insert "# top (unbalanced\n# \"unclosed\nstruct A {\nx @0 :UInt8;\n}\n")
+    (goto-char (point-min))
+    (search-forward "struct A")
+    (let ((beg (line-beginning-position))
+          (end (point-max)))
+      (narrow-to-region beg end)
+      (capnp2-mode)
+      (should (= (point-min) beg))
+      (should (= (point-max) end))
+      (widen)
+      (goto-char (point-min))
+      (search-forward "(")
+      (should (null (get-text-property (1- (point)) 'syntax-table)))
+      (indent-region (point-min) (point-max))
+      (should (equal (buffer-string)
+                     "# top (unbalanced\n# \"unclosed\nstruct A {\n  x @0 :UInt8;\n}\n"))))
+  (with-temp-buffer
+    (insert "# top (unbalanced\n# \"unclosed\nstruct A {\n  x @0 :UInt8;\n}\n")
+    (capnp2-mode)
+    (goto-char (point-min))
+    (search-forward "struct A")
+    (narrow-to-region (line-beginning-position) (point-max))
+    (goto-char (point-min))
+    (forward-line 1)
+    (insert "  # edit inside narrowed region\n")
+    (indent-region (point-min) (point-max))
+    (should (equal (buffer-string)
+                   "struct A {\n  # edit inside narrowed region\n  x @0 :UInt8;\n}\n")))
+  (with-temp-buffer
+    (insert "# \"unclosed\nstruct A {\nx @0 :UInt8;\n}\n")
+    (narrow-to-region 13 (point-max))
+    (setq buffer-read-only t)
+    (set-buffer-modified-p nil)
+    (capnp2-mode)
+    (should-not (buffer-modified-p))
+    (should-not (symbol-value 'c-in-after-change-fontification))
+    (widen)
+    (should (null (get-text-property 3 'syntax-table)))))
+
 (ert-deftest capnp2-mode-visits-capnp2-file ()
   (let ((file (expand-file-name "examples/point.capnp2"
                                 (capnp2-mode-test-root))))

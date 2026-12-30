@@ -34,6 +34,18 @@ The body sets:
 | =comment-start= | ="# "= |
 | =comment-end= | =""= |
 | =indent-line-function= | =c-indent-line= |
+| =c-opt-cpp-prefix= | ="a\\`"= |
+| =c-anchored-cpp-prefix= | ="a\\`"= |
+| =c-opt-cpp-start= | ="a\\`"= |
+
+The regexp ="a\\`"= never matches, so CC Mode reads no =#= line as a preprocessor directive.
+=c-mode= has already scanned the whole buffer, even a narrowed one, with the C regexps and the C syntax table.
+The body sets =c-macro-cache=, =c-macro-cache-start-pos=, =c-macro-cache-syntactic=, and =c-macro-cache-no-comment= to nil with =setq-local=.
+When CC Mode defines =c-min-syn-tab-mkr= and =c-max-syn-tab-mkr=, the body detaches both markers and sets both variables to nil.
+Emacs 27.2 defines neither variable.
+Inside =with-silent-modifications= and on the widened buffer, it runs =c-state-cache-init= and rescans the whole buffer with =c-before-change= and =c-after-change=.
+The narrowing, the buffer text, and the modified flag stay as they were.
+The body then sets =c-in-after-change-fontification= to nil, the value it has after =c-common-init=.
 
 The feature provided at the end of the file is =capnp2-mode=.
 =Package-Requires= is =((emacs "24.3"))=.

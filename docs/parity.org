@@ -7,12 +7,15 @@ The compiler comparison uses Cap'n Proto commit =a375659ea6f8edb55e077b85b3aa0e9
 
 * What the mode changes in a buffer
 
-~capnp2-mode~ derives from ~c-mode~. After the parent mode runs, the body does 4 things:
+~capnp2-mode~ derives from ~c-mode~. After the parent mode runs, the body does 7 things:
 
 - sets ~font-lock-defaults~ to ~((capnp2-font-lock-keywords))~
 - sets ~comment-start~ to ~"# "~
 - sets ~comment-end~ to ~""~
 - sets ~indent-line-function~ to ~c-indent-line~
+- sets ~c-opt-cpp-prefix~, ~c-anchored-cpp-prefix~ and ~c-opt-cpp-start~ to ~"a\\`"~, a regexp that never matches, so no ~#~ line is a preprocessor directive
+- clears the CC Mode macro cache and string fence markers, then, inside ~with-silent-modifications~ and on the widened buffer, runs ~c-state-cache-init~ and rescans the buffer with ~c-before-change~ and ~c-after-change~
+- sets ~c-in-after-change-fontification~ to nil, the value it has after ~c-mode~, because ~c-after-change~ leaves it at ~t~
 
 The parent keymap stays in place, so the buffer keeps C key bindings. ~c-mode~ selects ~c-basic-offset~. The child body does not assign ~c-basic-offset~.
 

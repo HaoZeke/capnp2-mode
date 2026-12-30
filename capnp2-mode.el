@@ -93,6 +93,18 @@
     (,capnp2-annotation-regexp . ((1 font-lock-preprocessor-face) (2 font-lock-string-face)))
     (,(regexp-opt capnp2-annotation-targets 'words) . font-lock-builtin-face)))
 
+(defvar c-opt-cpp-prefix)
+(defvar c-anchored-cpp-prefix)
+(defvar c-opt-cpp-start)
+(defvar c-macro-cache)
+(defvar c-macro-cache-start-pos)
+(defvar c-macro-cache-syntactic)
+(defvar c-macro-cache-no-comment)
+(defvar c-in-after-change-fontification)
+(declare-function c-before-change "cc-mode" (beg end))
+(declare-function c-after-change "cc-mode" (beg end old-len))
+(declare-function c-state-cache-init "cc-engine" ())
+
 ;; Define the major mode itself
 (define-derived-mode capnp2-mode c-mode "Cap'n Proto"
   "Major mode for editing Cap'n Proto schema files."
@@ -100,7 +112,32 @@
   (setq-local font-lock-defaults '((capnp2-font-lock-keywords)))
   (setq-local comment-start "# ")
   (setq-local comment-end "")
-  (setq-local indent-line-function 'c-indent-line))
+  (setq-local indent-line-function 'c-indent-line)
+  ;; `#' starts a comment, so no line is a preprocessor directive.
+  ;; A nil value signals in CC Mode, so use a regexp that never matches.
+  (setq-local c-opt-cpp-prefix "a\\`")
+  (setq-local c-anchored-cpp-prefix "a\\`")
+  (setq-local c-opt-cpp-start "a\\`")
+  ;; `c-mode' has already scanned the whole buffer, even when narrowed,
+  ;; with the C regexps and the C syntax table.
+  (setq-local c-macro-cache nil)
+  (setq-local c-macro-cache-start-pos nil)
+  (setq-local c-macro-cache-syntactic nil)
+  (setq-local c-macro-cache-no-comment nil)
+  ;; Emacs 27 has no string fence markers.
+  (dolist (var '(c-min-syn-tab-mkr c-max-syn-tab-mkr))
+    (when (boundp var)
+      (when (markerp (symbol-value var))
+        (set-marker (symbol-value var) nil))
+      (set (make-local-variable var) nil)))
+  ;; Emacs 27 changes text properties here outside `c-save-buffer-state'.
+  (with-silent-modifications
+    (save-restriction
+      (widen)
+      (c-state-cache-init)
+      (c-before-change (point-min) (point-max))
+      (c-after-change (point-min) (point-max) (- (point-max) (point-min)))))
+  (setq-local c-in-after-change-fontification nil))
 
 ;; Automatically use capnp2-mode for .capnp2 files
 (add-to-list 'auto-mode-alist '("\\.capnp2\\'" . capnp2-mode))

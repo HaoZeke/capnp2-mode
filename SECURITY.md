@@ -7,12 +7,15 @@ The buffer text stays the text you opened.
 ## Work the mode does
 
 `capnp2-mode` derives from `c-mode`.
-Enabling it runs `c-mode`, then sets 4 buffer-local values:
+Enabling it runs `c-mode`, then sets these 7 buffer-local values:
 
 - `font-lock-defaults` is `((capnp2-font-lock-keywords))`
 - `comment-start` is `"# "`
 - `comment-end` is `""`
 - `indent-line-function` is `c-indent-line`
+- `c-opt-cpp-prefix` is `` "a\\`" ``
+- `c-anchored-cpp-prefix` is `` "a\\`" ``
+- `c-opt-cpp-start` is `` "a\\`" ``
 
 The `auto-mode-alist` entry is `("\\.capnp2\\'" . capnp2-mode)`.
 That regexp matches `foo.capnp2`.
@@ -21,7 +24,10 @@ A name ending in `.capnp` does not match that regexp.
 On Emacs 29.3, `string-match` of `\\.capnp2\\'` against `foo.capnp2` returns 3, and the match text is `.capnp2`.
 `string-match` against `foo.capnp2.bak` returns nil.
 
-The mode body sets the 4 buffer-local values with `setq-local`.
+The mode body sets these 7 values with `setq-local`.
+It then resets the CC Mode macro cache, string fence markers, and state cache, and rescans the whole buffer with `c-before-change` and `c-after-change`.
+The rescan runs inside `with-silent-modifications` and changes text properties only, so the buffer text and its modified flag stay the same.
+Last, the body sets `c-in-after-change-fontification` to nil, the value it has after `c-mode`.
 A search of `capnp2-mode.el` for `call-process` returns an empty result.
 The same search for `start-process`, `make-process`, and `shell-command` returns an empty result.
 `c-mode` adds `flymake-cc` to the buffer-local `flymake-diagnostic-functions`.
