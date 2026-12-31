@@ -1127,14 +1127,17 @@ resolved, as for a cycle of symbolic links."
                                  (capnp2--local-name dir (or base "/"))))
                           capnp2-import-path)))
     (let ((file-name-handler-alist nil))
-      (seq-filter (lambda (dir) (and dir (file-directory-p dir)))
+      (seq-filter #'file-directory-p
                   (delete-dups
-                   (append entries
-                           (and program
-                                (list (capnp2--local-name
-                                       "../include"
-                                       (file-name-directory
-                                        (file-truename (expand-file-name program "/"))))))))))))
+                   (mapcar #'directory-file-name
+                           (delq nil
+                                 (append entries
+                                         (and program
+                                              (list (capnp2--local-name
+                                                     "../include"
+                                                     (file-name-directory
+                                                      (file-truename
+                                                       (expand-file-name program "/"))))))))))))))
 
 (defun capnp2--import-file (name dir)
   "Return the local file NAME names relative to the local directory DIR.
@@ -1154,11 +1157,11 @@ Imports are followed only from local files."
   (let* ((source (capnp2--decl-file root))
          (base (if (bufferp source)
                    (capnp2--local-dir (buffer-local-value 'default-directory source))
-                 (file-name-directory source))))
+                 (let ((file-name-handler-alist nil))
+                   (file-name-directory source)))))
     (and base
          (if (string-prefix-p "/" path)
-             (seq-some (lambda (dir)
-                         (capnp2--import-file (concat (directory-file-name dir) path) "/"))
+             (seq-some (lambda (dir) (capnp2--import-file (concat dir path) "/"))
                        (capnp2--import-dirs))
            (capnp2--import-file path base)))))
 

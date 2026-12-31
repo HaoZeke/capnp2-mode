@@ -490,8 +490,8 @@ Point is at the \"|\" in TEXT, which is removed."
 
 (defmacro capnp2-nav-test-with-trap (calls &rest body)
   "Run BODY with a file name handler that records operations in CALLS.
-The handler claims every name containing \"ssh:\" or \"sudo:\", and
-every name quoted with \"/:\".  `file-remote-p' is answered as Tramp
+The handler claims every name containing \"ssh:\", \"sudo:\" or
+\".tar/\", and every name quoted with \"/:\".  `file-remote-p' is answered as Tramp
 answers it, from a method prefix at the start of the name, and is not
 recorded."
   (declare (indent 1))
@@ -507,7 +507,7 @@ recorded."
                      (inhibit-file-name-operation operation))
                  (apply operation args)))))
           (file-name-handler-alist
-           (list (cons "\\(?:ssh\\|sudo\\):\\|\\`/:" handler)))
+           (list (cons "\\(?:ssh\\|sudo\\):\\|\\`/:\\|\\.tar/" handler)))
           (process-environment
            (cons "CAPNP2_TEST_REMOTE=../../ssh:example.invalid:/tmp"
                  process-environment)))
@@ -536,6 +536,29 @@ recorded."
                 (should (equal (capnp2--import-dirs) expected)))
               (let ((default-directory "/ssh:example.invalid:/w/"))
                 (should-not (capnp2--import-dirs)))))
+          (should-not calls))
+      (delete-directory dir t))))
+
+(ert-deftest capnp2-nav-test-import-dir-in-archive-name ()
+  (let* ((dir (file-name-as-directory (make-temp-file "capnp2-tar-" t)))
+         (sub (expand-file-name "a.tar/sub/" dir))
+         (calls nil))
+    (unwind-protect
+        (progn
+          (make-directory sub t)
+          (with-temp-file (expand-file-name "x.capnp" sub)
+            (insert "using Y = import \"y.capnp\";\n"))
+          (with-temp-file (expand-file-name "y.capnp" sub)
+            (insert "struct Q {}\n"))
+          (setq sub (directory-file-name (file-truename sub)))
+          (capnp2-nav-test-with-trap calls
+            (let ((default-directory dir)
+                  (capnp2-program "capnp2-test-no-such-program")
+                  (capnp2-import-path '("a.tar/sub" "a.tar/sub/" "a.tar/./sub")))
+              (should (equal (capnp2--import-dirs) (list sub)))
+              (capnp2-nav-test-with-text "using X = import \"/x.capnp\";\n"
+                (should-not (xref-backend-definitions 'capnp2 "\"/x.capnp\""))
+                (should-not (xref-backend-definitions 'capnp2 "X.Y.Q")))))
           (should-not calls))
       (delete-directory dir t))))
 
