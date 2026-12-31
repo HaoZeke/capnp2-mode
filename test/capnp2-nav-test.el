@@ -636,6 +636,52 @@ recorded."
               (should-not (nth 2 (capnp2-completion-at-point))))))
       (delete-directory dir t))))
 
+(ert-deftest capnp2-nav-test-using-target-comments ()
+  (let ((dir (file-name-as-directory (make-temp-file "capnp2-using-" t))))
+    (unwind-protect
+        (progn
+          (with-temp-file (expand-file-name "b.capnp" dir)
+            (insert "struct T { x @0 :Int32; }\n"))
+          (with-temp-file (expand-file-name "h#1.capnp" dir)
+            (insert "struct H { y @0 :Int32; }\n"))
+          (let ((default-directory dir)
+                (capnp2-program "capnp2-test-no-such-program"))
+            (capnp2-nav-test-with-text
+                (concat "using B = import \"b.capnp\" # the library\n;\n"
+                        "using X = import \"b.capnp\" # its struct\n  .T;\n"
+                        "using Y = B.T # again\n;\n"
+                        "using import \"b.capnp\".T # unnamed\n;\n"
+                        "using H = import \"h#1.capnp\"; # hash in the name\n"
+                        "struct S { a @0 :X.| }\n")
+              (should (equal (mapcar (lambda (decl)
+                                       (list (capnp2--decl-name decl)
+                                             (capnp2--decl-target decl)))
+                                     (seq-filter (lambda (decl)
+                                                   (eq (capnp2--decl-kind decl) 'using))
+                                                 (capnp2--flatten (capnp2--tree))))
+                             '(("B" "import\"b.capnp\"")
+                               ("X" "import\"b.capnp\".T")
+                               ("Y" "B.T")
+                               ("T" "import\"b.capnp\".T")
+                               ("H" "import\"h#1.capnp\""))))
+              (dolist (name '("B.T" "X" "Y" "T"))
+                (should (equal (mapcar #'xref-item-summary
+                                       (xref-backend-definitions 'capnp2 name))
+                               '("struct T"))))
+              (dolist (name '("X.x" "Y.x" "B.T.x"))
+                (should (equal (mapcar #'xref-item-summary
+                                       (xref-backend-definitions 'capnp2 name))
+                               '("field T.x"))))
+              (should (equal (mapcar #'xref-item-summary
+                                     (xref-backend-definitions 'capnp2 "H.H"))
+                             '("struct H")))
+              (should (equal (nth 2 (capnp2-completion-at-point)) '("x")))))
+          (let ((default-directory dir))
+            (capnp2-nav-test-with-text "using B = import # the library\n  \"b.c|apnp\";\n"
+              (should (equal (capnp2--identifier-at-point) "\"b.capnp\""))
+              (should (capnp2--import-string (nth 8 (syntax-ppss)))))))
+      (delete-directory dir t))))
+
 (ert-deftest capnp2-nav-test-unreadable-import ()
   (let* ((dir (make-temp-file "capnp2-unreadable-" t))
          (unreadable (expand-file-name "secret.capnp" dir)))

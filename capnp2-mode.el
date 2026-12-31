@@ -824,6 +824,28 @@ Stop before a `}' that closes the enclosing block instead."
         ((string-prefix-p "0" string) (string-to-number string 8))
         (t (string-to-number string))))
 
+(defun capnp2--expression-text (beg end)
+  "Return the text from BEG to END without comments and whitespace.
+Double-quoted strings are kept whole, so a `#' inside one stays."
+  (let (parts)
+    (save-excursion
+      (goto-char beg)
+      (while (progn (skip-chars-forward " \t\n" end) (< (point) end))
+        (let ((start (point)))
+          (pcase (char-after)
+            (?# (forward-line 1))
+            (?\"
+             (forward-char)
+             (while (progn (skip-chars-forward "^\"\\\\\n" end)
+                           (and (< (point) end) (eq (char-after) ?\\)))
+               (goto-char (min end (+ (point) 2))))
+             (when (and (< (point) end) (eq (char-after) ?\"))
+               (forward-char))
+             (push (buffer-substring-no-properties start (point)) parts))
+            (_ (skip-chars-forward "^ \t\n#\"" end)
+               (push (buffer-substring-no-properties start (point)) parts))))))
+    (apply #'concat (nreverse parts))))
+
 (defun capnp2--match-header (decl end)
   "Fill DECL from the statement header at point, which ends at END.
 Return non-nil if the header was recognized."
@@ -852,9 +874,8 @@ Return non-nil if the header was recognized."
             (capnp2--decl-ordinal decl)
             (and (match-beginning 2) (capnp2--parse-int (match-string 2)))))
      ((looking-at (concat "using\\_>" ws "\\(?:\\(" id "\\)" ws "=\\)?" ws))
-      (let ((target (string-trim (buffer-substring-no-properties
-                                  (match-end 0) end)
-                                 nil "[ \t\n;]+")))
+      (let ((target (string-trim-right (capnp2--expression-text (match-end 0) end)
+                                       ";+")))
         (setf (capnp2--decl-kind decl) 'using
               (capnp2--decl-target decl) target
               (capnp2--decl-pos decl) (or (match-beginning 1) start)
@@ -1217,8 +1238,9 @@ file scope.  DEPTH limits alias chains."
   "Return the contents of the string at STRING-START if it is imported."
   (save-excursion
     (goto-char string-start)
-    (when (looking-back "\\_<\\(?:import\\|embed\\)[ \t\n]*" (line-beginning-position 0))
-      (forward-char)
+    (forward-comment (- (point)))
+    (when (looking-back "\\_<\\(?:import\\|embed\\)" (line-beginning-position))
+      (goto-char (1+ string-start))
       (buffer-substring-no-properties (point) (progn (skip-chars-forward "^\"\n")
                                                      (point))))))
 

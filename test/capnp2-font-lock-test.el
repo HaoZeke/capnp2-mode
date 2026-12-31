@@ -113,6 +113,14 @@ Return `mixed' if the characters of NEEDLE have different faces."
     ("$Cxx.name" capnp2-annotation-face)
     ("green" nil 2)))
 
+(ert-deftest capnp2-font-lock-test-enumerant-annotations ()
+  (capnp2-font-lock-test--faces
+      "enum E {\n  a @0 $ann;\n  b @1 # note\n    $ann(\"x\");\n  c @2 # note\n    ;\n}\n"
+    ("a" capnp2-enumerant-face)
+    ("b" capnp2-enumerant-face)
+    ("c" capnp2-enumerant-face)
+    ("$ann" capnp2-annotation-face 2)))
+
 (ert-deftest capnp2-font-lock-test-interface ()
   (capnp2-font-lock-test--faces
       "interface Store(T) extends(Base, Other.Thing) {\n  get @0 [U] (id :UInt32, opt :Bool = true $hint) -> (value :T);\n  put @1 stream;\n  run @2 Params -> Results;\n}\n"
