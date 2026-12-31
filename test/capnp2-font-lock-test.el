@@ -220,15 +220,12 @@ Return `mixed' if the characters of NEEDLE have different faces."
   (capnp2-font-lock-test--with "struct S {\n  foo @0\n    :Bar;\n}\n"
     (should (eq (capnp2-font-lock-test--face-here "Bar") 'capnp2-type-face))
     (should (eq (capnp2-font-lock-test--face-here "foo") 'capnp2-field-face))
-    ;; Turn the field head into an enumerant-like line: the type on the
-    ;; following line must be refontified when only the head line is.
     (goto-char (point-min))
     (search-forward "foo @0")
     (insert ";")
     (font-lock-fontify-region (line-beginning-position) (line-end-position))
     (should (eq (capnp2-font-lock-test--face-here "foo") 'capnp2-enumerant-face))
     (should (null (capnp2-font-lock-test--face-here "Bar")))
-    ;; And back, fontifying only the second line.
     (goto-char (point-min))
     (search-forward "@0;")
     (delete-char -1)

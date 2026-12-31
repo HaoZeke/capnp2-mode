@@ -198,12 +198,10 @@ Point is at the \"|\" in TEXT, which is removed."
                    '(("field Outer.none" "main.capnp" 33))))
     (should (equal (capnp2-nav-test-definition ".Store.Options")
                    '(("struct Store.Options" "main.capnp" 53))))
-    ;; Lexical scoping: Inner and Kind are visible inside Outer only.
     (capnp2-nav-test-goto "inner @1 :Inner")
     (should (equal (capnp2-nav-test-definition "Kind")
                    '(("enum Outer.Kind" "main.capnp" 24))))
     (goto-char (point-min))
-    ;; Outside Outer, fall back to searching by name.
     (should (equal (capnp2-nav-test-definition "Kind")
                    '(("enum Outer.Kind" "main.capnp" 24))))
     (should-not (capnp2-nav-test-definition "NoSuchName"))))
@@ -225,7 +223,6 @@ Point is at the \"|\" in TEXT, which is removed."
     (should (equal (capnp2-nav-test-definition "\"lib/shapes.capnp\"")
                    `((,(expand-file-name "lib/shapes.capnp" capnp2-nav-test-dir)
                       "lib/shapes.capnp" 1))))
-    ;; Not reachable by name from here, so found by searching imports.
     (should (equal (capnp2-nav-test-definition "green")
                    '(("enumerant Color.green" "lib/shapes.capnp" 10))))))
 

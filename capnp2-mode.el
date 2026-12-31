@@ -801,9 +801,6 @@ see `capnp2-import-path', discarding the output.  Use for instance
 
 ;;;;; Parsing
 
-;; A schema is a tree of statements, each ending in `;' or a `{...}'
-;; block, which is all the structure navigation needs.
-
 (cl-defstruct (capnp2--decl (:constructor capnp2--make-decl) (:copier nil))
   "A declaration.  The root has KIND `file' and FILE, a buffer or file name."
   kind name pos start body end ordinal target parent children file)
